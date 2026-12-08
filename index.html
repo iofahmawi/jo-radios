@@ -12,7 +12,7 @@
   <link rel="icon" href="icon-1024.png">
   <link rel="apple-touch-icon" href="icon-1024.png">
   	
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/plyr/3.7.8/plyr.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
@@ -322,7 +322,7 @@
   <style id="redesign">
     :root{--page-bg-color:#F4F5F7;--card-bg-color:#FFF;--text-color:#1F2328;--title-color:#111418;--secondary-text-color:#6B7280;--icon-color:#4B5563;--icon-hover-color:#111418;--icon-hover-bg:#F1F2F4;--divider-color:#ECEEF1;--input-bg-color:#F7F8FA;--input-border-color:#E1E4E8;--button-primary-bg:#2563EB;--button-secondary-bg:#F1F3F6;--button-secondary-text:#1F2328;--station-item-active-bg:#EEF4FF;--station-item-active-text:#1D4ED8;--live:#E5484D;--page-bg-gradient:#F4F5F7}
     body.dark-mode{--page-bg-color:#101114;--card-bg-color:#18191D;--text-color:#E8E9EC;--title-color:#FFF;--secondary-text-color:#9CA3AF;--icon-color:#C3C7CF;--icon-hover-color:#FFF;--icon-hover-bg:#25272C;--divider-color:#27292F;--input-bg-color:#222429;--input-border-color:#33363D;--button-secondary-bg:#25272C;--button-secondary-text:#E8E9EC;--station-item-active-bg:#1C2740;--station-item-active-text:#9DBBFF;--page-bg-gradient:#101114}
-    body{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;padding:0;height:100dvh;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+    body{font-family:'Cairo',system-ui,sans-serif;padding:0;height:100dvh;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
     button,input,select{font-family:inherit}
     .container{max-width:420px;height:min(760px,100dvh);border-radius:20px;box-shadow:0 8px 30px rgba(17,20,24,.07)}
     @media (max-width:480px){.container{height:100dvh;border-radius:0}}
@@ -334,7 +334,7 @@
     .station-list li{padding:.7rem .3rem .5rem;border-radius:16px;transition:background-color .2s}
     .station-list li:active{transform:scale(.96)}
     .station-list li.active{background:var(--station-item-active-bg)}
-    .station-logo{border-radius:16px;background:#fff;box-shadow:0 0 0 1px var(--divider-color)}
+    .station-logo{width:var(--station-logo-width,68px);height:var(--station-logo-height,68px);border-radius:16px;background:#fff;box-shadow:0 0 0 1px var(--divider-color)}
     .station-list li.active .station-logo{transform:none;box-shadow:0 0 0 2px var(--button-primary-bg)}
     .station-name-text{line-height:1.35}
     .station-list li.active::after{content:'';position:absolute;top:8px;right:9px;width:13px;height:12px;background:linear-gradient(var(--live) 0 0) 0 100%/3px 50%,linear-gradient(var(--live) 0 0) 50% 100%/3px 100%,linear-gradient(var(--live) 0 0) 100% 100%/3px 70%;background-repeat:no-repeat;animation:eq .8s ease-in-out infinite alternate}
@@ -357,6 +357,16 @@
     .settings-section-title{font-size:.9rem;color:var(--secondary-text-color);border:0;margin:0;padding:0}
     :focus-visible{outline:2px solid #2563EB;outline-offset:2px}
     @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    body.lang-ar .modal-content{font-size:.9rem}
+    body.lang-ar .modal-title{font-size:1.1rem;font-weight:700}
+    body.lang-ar .modal-actions button,body.lang-ar .settings-section button{font-size:.9rem;font-weight:500;min-height:44px}
+    body.lang-ar .settings-section-title{font-size:.8rem;font-weight:500}
+    body.lang-ar .confirm-text{font-size:.95rem}
+    body .modal-content .modal-close-btn{top:0;left:50%;right:auto;transform:translateX(-50%);width:96px;height:30px;padding:0;background:none;border-radius:12px}
+    .modal-close-btn i{display:none}
+    .modal-close-btn::before{content:'';display:block;width:44px;height:5px;margin:10px auto 0;border-radius:9px;background:var(--input-border-color)}
+    .modal-content{padding-top:2rem;overscroll-behavior:contain}
+    .modal-title{padding-inline-end:0;text-align:center}
   </style>
 </head>
 <body>
@@ -678,10 +688,10 @@
         stationFontSizeLabel: { en: 'Station Font Size', ar: 'حجم خط الإذاعة' },
         stationLogoWidthLabel: { en: 'Logo Width', ar: 'عرض الشعار' },
         stationLogoHeightLabel: { en: 'Logo Height', ar: 'ارتفاع الشعار' },
-        titleFontSizePlaceholder: { en: 'Default: 1.70', ar: 'الافتراضي: 1.70' },
+        titleFontSizePlaceholder: { en: 'Default: 1.30', ar: 'الافتراضي: 1.30' },
         stationFontSizePlaceholder: { en: 'Default: 0.875', ar: 'الافتراضي: 0.875' },
-        stationLogoWidthPlaceholder: { en: 'Default: 58', ar: 'الافتراضي: 58' },
-        stationLogoHeightPlaceholder: { en: 'Default: 58', ar: 'الافتراضي: 58' },
+        stationLogoWidthPlaceholder: { en: 'Default: 68', ar: 'الافتراضي: 68' },
+        stationLogoHeightPlaceholder: { en: 'Default: 68', ar: 'الافتراضي: 68' },
         importOptionsTitle: { en: 'Choose Import Type', ar: 'اختر نوع الاستيراد' },
         exportOptionsTitle: { en: 'Choose Export Type', ar: 'اختر نوع التصدير' },
         stationsListOnly: { en: 'Stations List Only', ar: 'قائمة المحطات فقط' },
@@ -982,6 +992,28 @@
   </script>
   <script>
     if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').then(registration => { console.log('SW registration successful:', registration.scope); }).catch(err => { console.log('SW registration failed:', err); }); }); }
+  </script>
+  <script>
+    document.querySelectorAll('.modal-content').forEach(sheet => {
+      let startY = null, dy = 0;
+      const reset = () => { startY = null; dy = 0; sheet.style.translate = ''; };
+      sheet.addEventListener('touchstart', e => {
+        startY = sheet.scrollTop <= 0 && !e.target.closest('input,select') ? e.touches[0].clientY : null;
+        dy = 0;
+      }, { passive: true });
+      sheet.addEventListener('touchmove', e => {
+        if (startY === null) return;
+        dy = Math.max(0, e.touches[0].clientY - startY);
+        if (dy > 0 && e.cancelable) e.preventDefault();
+        sheet.style.translate = '0 ' + dy + 'px';
+      }, { passive: false });
+      sheet.addEventListener('touchend', () => {
+        const close = dy > 80;
+        reset();
+        if (close) sheet.querySelector('.modal-close-btn').click();
+      });
+      sheet.addEventListener('touchcancel', reset);
+    });
   </script>
 </body>
 </html>
