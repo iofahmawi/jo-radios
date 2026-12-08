@@ -15,10 +15,9 @@
       "ar": "Melody"
     },
     "logoUrl": "https://i.postimg.cc/SK3msqg6/1000014834.jpg",
-    "url": "http://s3.voscast.com:9966/;",
+    "url": "https://a6.asurahosting.com:7800/stream?_=1789397286698",
     "description": "",
-    "type": "audio",
-    "proxied": true
+    "type": "audio"
   },
   {
     "name": {
@@ -28,8 +27,7 @@
     "logoUrl": "https://i.postimg.cc/PxvrzNCV/1000014808.jpg",
     "url": "http://45.63.116.205/hls_audio2/audio.m3u8",
     "description": "",
-    "type": "audio",
-    "proxied": false
+    "type": "audio"
   },
   {
     "name": {
@@ -89,8 +87,7 @@
     "logoUrl": "https://i.postimg.cc/cLJWB6j7/1000014952.jpg",
     "url": "https://jrtv-live.ercdn.net/jrradio/jordanradiovideo.m3u8",
     "description": "",
-    "type": "audio",
-    "proxied": false
+    "type": "audio"
   },
   {
     "name": {
@@ -138,7 +135,7 @@
       "ar": "Radio Al Balad"
     },
     "logoUrl": "https://i.postimg.cc/c1YLvgyr/1000014811.jpg",
-    "url": "http://s3.voscast.com:8964/;stream1653312509934/1",
+    "url": "http://s3.voscast.com:8964/;",
     "description": "",
     "type": "audio"
   },
@@ -148,10 +145,9 @@
       "ar": "Ain FM"
     },
     "logoUrl": "https://i.postimg.cc/151YD5Hq/1000076554-converted.jpg",
-    "url": "http://frequencyjo.info:8001/ainfm",
+    "url": "https://radio.ainfm.site/ainfm",
     "description": "",
-    "type": "audio",
-    "proxied": true
+    "type": "audio"
   },
   {
     "name": {
@@ -199,7 +195,7 @@
       "ar": "Husna"
     },
     "logoUrl": "https://i.postimg.cc/DzMwX1wb/1000014807.jpg",
-    "url": "https://s2.voscast.com:10445/stream",
+    "url": "https://s10.voscast.com:10441/stream",
     "description": "",
     "type": "audio"
   },
@@ -209,10 +205,9 @@
       "ar": "University of Jordan"
     },
     "logoUrl": "https://i.postimg.cc/jqJLy3Nq/1000014799.jpg",
-    "url": "http://jufmstreaming.ju.edu.jo/;?type=http&nocache=32",
+    "url": "http://jufmstreaming.ju.edu.jo/;",
     "description": "",
-    "type": "audio",
-    "proxied": true
+    "type": "audio"
   },
   {
     "name": {
@@ -232,8 +227,7 @@
     "logoUrl": "https://i.postimg.cc/5254nZN1/1000014769.jpg",
     "url": "http://aabufm.aabu.edu.jo/aabufm",
     "description": "",
-    "type": "audio",
-    "proxied": true
+    "type": "audio"
   },
   {
     "name": {
@@ -242,28 +236,6 @@
     },
     "logoUrl": "https://i.postimg.cc/Dykm6Qdr/1000014800.jpg",
     "url": "http://fm.ttu.edu.jo:88/broadwavelow.mp3?src=1",
-    "description": "",
-    "type": "audio",
-    "proxied": true
-  },
-  {
-    "name": {
-      "en": "Voice of Aqaba",
-      "ar": "Voice of Aqaba"
-    },
-    "url": "https://eu9.fastcast4u.com/proxy/qwnhgmhw?mp=/1",
-    "logoUrl": "https://i.postimg.cc/HsJFv4vY/10000499611.jpg",
-    "description": "",
-    "type": "audio",
-    "proxied": false
-  },
-  {
-    "name": {
-      "en": "Talal Abu Ghazaleh",
-      "ar": "Talal Abu Ghazaleh"
-    },
-    "logoUrl": "https://i.postimg.cc/L4rg7FRZ/1000014779.jpg",
-    "url": "http://89.28.216.245:8000/tagbc",
     "description": "",
     "type": "audio"
   },
