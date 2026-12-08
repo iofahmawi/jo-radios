@@ -367,6 +367,8 @@
     .modal-close-btn::before{content:'';display:block;width:44px;height:5px;margin:10px auto 0;border-radius:9px;background:var(--input-border-color)}
     .modal-content{padding-top:2rem;overscroll-behavior:contain}
     .modal-title{padding-inline-end:0;text-align:center}
+    #stationModal .modal-content>div:has(#modalStationName){flex-direction:column;justify-content:center;gap:.5rem!important}
+    #modalStationName{width:100%;text-align:center}
   </style>
 </head>
 <body>
@@ -782,25 +784,25 @@
         stopVideoPlayer();
         if (hlsAudio) { hlsAudio.destroy(); hlsAudio = null; }
         const isM3U8 = station.url.includes('.m3u8');
-        const isProxied = station.url.includes('proxy.iofahmawi.workers.dev');
+        const isProxied = station.url.includes('hub-radio.pages.dev');
 
         if (isM3U8 && isProxied && Hls.isSupported()) {
-            audioPlayer.source = { type: 'audio', title: getStationName(station), sources: [{ src: 'blank.mp3', type: 'audio/mpeg' }] };
             audioPlayer.stop();
-            const proxyUrlBase = station.url.split('?url=')[0] + '?url=';
-            hlsAudio = new Hls({
-                xhrSetup: function(xhr, url) {
-                    const originalUrl = url;
-                    if (!url.startsWith(proxyUrlBase) && (url.startsWith('http') || !url.includes('/'))) {
-                        xhr.open('GET', proxyUrlBase + encodeURIComponent(originalUrl));
-                    } else {
-                        xhr.open('GET', originalUrl);
-                    }
-                }
-            });
-            hlsAudio.attachMedia(audioPlayerEl);
-            hlsAudio.on(Hls.Events.MEDIA_ATTACHED, () => hlsAudio.loadSource(station.url));
-            hlsAudio.on(Hls.Events.MANIFEST_PARSED, () => audioPlayer.play().catch(e => console.warn(`Audio error:`, e)));
+            let retries = 0;
+            const connect = () => {
+                const hls = hlsAudio = new Hls();
+                hls.on(Hls.Events.MANIFEST_PARSED, () => audioPlayer.play().catch(e => console.warn(`Audio error:`, e)));
+                hls.on(Hls.Events.FRAG_BUFFERED, () => retries = 0);
+                hls.on(Hls.Events.ERROR, (_, data) => {
+                    if (!data.fatal || hls !== hlsAudio) return;
+                    if (data.type === Hls.ErrorTypes.MEDIA_ERROR) return hls.recoverMediaError();
+                    if (retries++ >= 5) return;
+                    setTimeout(() => { if (hls !== hlsAudio) return; hls.destroy(); connect(); }, 2000);
+                });
+                hls.loadSource(station.url);
+                hls.attachMedia(audioPlayer.media);
+            };
+            connect();
         } else {
             audioPlayer.source = { type: 'audio', title: getStationName(station), sources: [{ src: station.url, type: isM3U8 ? 'application/x-mpegURL' : 'audio/mpeg' }] };
             audioPlayer.play().catch(e => console.warn(`Audio error:`, e));
@@ -820,8 +822,8 @@
         if (oldActiveItem) oldActiveItem.classList.remove("active");
         li.classList.add("active");
         const stationToPlay = JSON.parse(JSON.stringify(station));
-        if (stationToPlay.proxied) {
-            stationToPlay.url = `https://proxy.iofahmawi.workers.dev/?url=${encodeURIComponent(stationToPlay.url)}`;
+        if (stationToPlay.proxied || /^http:\/\//i.test(stationToPlay.url) || (stationToPlay.type !== 'video' && stationToPlay.url.includes('.m3u8'))) {
+            stationToPlay.url = `https://hub-radio.pages.dev/?url=${encodeURIComponent(stationToPlay.url)}`;
         }
         if (stationToPlay.type === 'video') playVideoStream(stationToPlay); else playAudioStream(stationToPlay);
     };
