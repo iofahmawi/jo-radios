@@ -3,22 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-
-<meta name="referrer" content="no-referrer">
-
+  
+  <meta name="referrer" content="no-referrer">
   <title>Web Jordan Radios</title>
   
-  <meta name="theme-color" content="#F8F9FA">
+  <meta name="theme-color" content="#FFFFFF">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-1024.png">
   <link rel="apple-touch-icon" href="icon-1024.png">
   	
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css" />
-  <script src="https://unpkg.com/@phosphor-icons/web"></script>
-  <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/plyr/3.7.8/plyr.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
 
+  <style>
+    *,::before,::after{box-sizing:border-box;border:0 solid}
+    h1,h2,h3,h4,p{margin:0;font-size:inherit;font-weight:inherit}
+    ul{list-style:none;margin:0;padding:0}
+    img,svg,video,audio{display:block;max-width:100%}
+    button,input,select{font:inherit;color:inherit;margin:0;padding:0}
+    button{background:transparent;cursor:pointer}
+  </style>
   <style>
     :root {
       /* Light Mode */
@@ -312,6 +318,46 @@
 }
     
   </style>
+
+  <style id="redesign">
+    :root{--page-bg-color:#F4F5F7;--card-bg-color:#FFF;--text-color:#1F2328;--title-color:#111418;--secondary-text-color:#6B7280;--icon-color:#4B5563;--icon-hover-color:#111418;--icon-hover-bg:#F1F2F4;--divider-color:#ECEEF1;--input-bg-color:#F7F8FA;--input-border-color:#E1E4E8;--button-primary-bg:#2563EB;--button-secondary-bg:#F1F3F6;--button-secondary-text:#1F2328;--station-item-active-bg:#EEF4FF;--station-item-active-text:#1D4ED8;--live:#E5484D;--page-bg-gradient:#F4F5F7}
+    body.dark-mode{--page-bg-color:#101114;--card-bg-color:#18191D;--text-color:#E8E9EC;--title-color:#FFF;--secondary-text-color:#9CA3AF;--icon-color:#C3C7CF;--icon-hover-color:#FFF;--icon-hover-bg:#25272C;--divider-color:#27292F;--input-bg-color:#222429;--input-border-color:#33363D;--button-secondary-bg:#25272C;--button-secondary-text:#E8E9EC;--station-item-active-bg:#1C2740;--station-item-active-text:#9DBBFF;--page-bg-gradient:#101114}
+    body{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;padding:0;height:100dvh;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+    button,input,select{font-family:inherit}
+    .container{max-width:420px;height:min(760px,100dvh);border-radius:20px;box-shadow:0 8px 30px rgba(17,20,24,.07)}
+    @media (max-width:480px){.container{height:100dvh;border-radius:0}}
+    .header-area{flex-shrink:0;height:auto;min-height:68px;padding:env(safe-area-inset-top) 1.1rem 0;border-bottom:1px solid var(--divider-color)}
+    .main-title{color:var(--title-color);font-size:var(--main-title-font-size,1.3rem)}
+    #settingsBtn{width:44px;height:44px;color:var(--icon-color)}
+    #settingsBtn:hover{background:var(--icon-hover-bg)}
+    .station-list{flex:1;min-height:0;max-height:none;align-content:start;gap:.5rem;padding:1rem .75rem}
+    .station-list li{padding:.7rem .3rem .5rem;border-radius:16px;transition:background-color .2s}
+    .station-list li:active{transform:scale(.96)}
+    .station-list li.active{background:var(--station-item-active-bg)}
+    .station-logo{border-radius:16px;background:#fff;box-shadow:0 0 0 1px var(--divider-color)}
+    .station-list li.active .station-logo{transform:none;box-shadow:0 0 0 2px var(--button-primary-bg)}
+    .station-name-text{line-height:1.35}
+    .station-list li.active::after{content:'';position:absolute;top:8px;right:9px;width:13px;height:12px;background:linear-gradient(var(--live) 0 0) 0 100%/3px 50%,linear-gradient(var(--live) 0 0) 50% 100%/3px 100%,linear-gradient(var(--live) 0 0) 100% 100%/3px 70%;background-repeat:no-repeat;animation:eq .8s ease-in-out infinite alternate}
+    @keyframes eq{to{background-size:3px 100%,3px 40%,3px 55%}}
+    #audioPlayerContainer{flex-shrink:0;min-height:84px;padding:.5rem 1rem calc(.5rem + env(safe-area-inset-bottom));border-top:1px solid var(--divider-color)}
+    #audioPlayerContainer .plyr{--plyr-audio-controls-background:transparent;--plyr-audio-control-color:var(--icon-color);--plyr-audio-control-color-hover:var(--icon-hover-color);--plyr-color-main:#2563EB;--plyr-audio-control-background-hover:var(--icon-hover-bg)}
+    #audioPlayerContainer .plyr__controls{background:transparent;direction:ltr}
+    #audioPlayerContainer .plyr__controls button[data-plyr="play"]{width:52px;height:52px;border-radius:50%;background:var(--button-primary-bg);color:#fff;display:grid;place-items:center}
+    #audioPlayerContainer .plyr__controls button[data-plyr="play"] svg{width:22px;height:22px}
+    #audioPlayerContainer .plyr__controls::before,.dark-mode #audioPlayerContainer .plyr__controls::before{color:#fff;background:var(--live);border-radius:99px;padding:3px 10px}
+    .modal-overlay{background:rgba(6,16,20,.55);place-items:end center}
+    .modal-overlay-small{align-items:end;padding-top:0}
+    .modal-content{width:100%;max-width:420px;box-sizing:border-box;border-radius:26px 26px 0 0;padding:1.4rem 1.25rem calc(1.4rem + env(safe-area-inset-bottom));animation:sheet .25s ease-out}
+    @keyframes sheet{from{transform:translateY(40px);opacity:0}}
+    .modal-title{font-size:1.25rem;padding-inline-end:2.5rem}
+    .modal-form input,.modal-form select{border-radius:12px;min-height:46px}
+    .modal-form input[type=checkbox]{min-height:0;width:20px;height:20px;accent-color:var(--button-primary-bg)}
+    .modal-actions button,.settings-section button{min-height:48px;border-radius:14px}
+    .modal-form .modal-actions button{flex:1}
+    .settings-section-title{font-size:.9rem;color:var(--secondary-text-color);border:0;margin:0;padding:0}
+    :focus-visible{outline:2px solid #2563EB;outline-offset:2px}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  </style>
 </head>
 <body>
 
@@ -564,8 +610,8 @@
       </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-  <script src="https://cdn.plyr.io/3.7.8/plyr.polyfilled.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/plyr/3.7.8/plyr.polyfilled.min.js"></script>
   <script>
     let stations = [];
     
