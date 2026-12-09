@@ -788,20 +788,20 @@
 
         if (isM3U8 && isProxied && Hls.isSupported()) {
             audioPlayer.stop();
-            let retries = 0;
+            let retries = 0, mediaErrs = 0;
             const connect = () => {
                 const hls = hlsAudio = new Hls();
                 hls.on(Hls.Events.MANIFEST_PARSED, () => audioPlayer.play().catch(e => console.warn(`Audio error:`, e)));
                 hls.on(Hls.Events.FRAG_BUFFERED, () => retries = 0);
                 hls.on(Hls.Events.ERROR, (_, data) => {
                     if (!data.fatal || hls !== hlsAudio) return;
-                    if (data.type === Hls.ErrorTypes.MEDIA_ERROR) return hls.recoverMediaError();
-                    if (retries++ >= 2) {
+                    if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaErrs++ < 2) return hls.recoverMediaError();
+                    if (retries++ >= 2 || data.type === Hls.ErrorTypes.MEDIA_ERROR) {
                         hls.destroy(); hlsAudio = null;
                         const media = audioPlayer.media;
-                        media.addEventListener('error', () => alert('تعذر التشغيل: ' + data.details), { once: true });
+                        media.addEventListener('error', () => alert('تعذر التشغيل: ' + data.type + ' / ' + data.details), { once: true });
                         media.src = station.url;
-                        return audioPlayer.play().catch(e => alert('تعذر التشغيل: ' + data.details + ' / ' + e.name));
+                        return audioPlayer.play().catch(e => alert('HLS: ' + data.type + ' / ' + data.details + ' / ' + e.name));
                     }
                     setTimeout(() => { if (hls !== hlsAudio) return; hls.destroy(); connect(); }, 2000);
                 });
