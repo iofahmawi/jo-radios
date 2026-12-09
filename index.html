@@ -372,6 +372,8 @@
     .station-list li.active::after{top:10px;right:5px;width:11px;height:10px}
     .station-list li .edit-btn{top:2px;left:0;width:34px;height:34px;padding:0 0 0 2px;justify-content:flex-start}
     .station-list{padding-top:1.5px}
+    /* Let tall bottom sheets use the free space above them before scrolling */
+    .modal-content{max-height:calc(100dvh - 1.5rem)}
     /* Optional 4 stations per row (Personalization > Stations per Row) */
     body.cols-4 .station-list{grid-template-columns:repeat(4,1fr);gap:.3rem;padding-inline:.4rem}
     body.cols-4 .station-list li.active::after{display:none}
