@@ -1,5 +1,5 @@
 // sw.js
-const CACHE_NAME = 'jordan-radios-complete-v30';
+const CACHE_NAME = 'jordan-radios-complete-v32';
 
 const APP_SHELL_URLS = [
   './',
