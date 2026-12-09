@@ -965,7 +965,9 @@
         addStationBtn.addEventListener('click', () => { closeSettingsModal(); openAddModal(); });
         addStationForm.addEventListener('submit', saveNewStation);
         const editListModal = document.getElementById('editListModal');
-        document.getElementById('editStationsBtn').addEventListener('click', () => { closeSettingsModal(); renderEditList(); editListModal.classList.remove('hidden'); });
+        // Show five rows at first; the rest scroll
+        const fitEditList = () => { const sheet = editListModal.querySelector('.modal-content'), items = [...document.querySelectorAll('#editStationList li')]; sheet.style.maxHeight = ''; sheet.scrollTop = 0; const cols = items.filter(li => li.offsetTop === items[0]?.offsetTop).length; if (!cols || items.length <= cols * 5) return; const height = Math.max(...items.slice(cols * 4, cols * 5).map(li => li.getBoundingClientRect().bottom)) - sheet.getBoundingClientRect().top; sheet.style.maxHeight = `min(${Math.ceil(height)}px, calc(100dvh - 1.5rem))`; };
+        document.getElementById('editStationsBtn').addEventListener('click', () => { closeSettingsModal(); renderEditList(); editListModal.classList.remove('hidden'); fitEditList(); });
         document.getElementById('closeEditListBtn').addEventListener('click', () => editListModal.classList.add('hidden'));
         editListModal.addEventListener('click', e => e.target === editListModal && editListModal.classList.add('hidden'));
         openImportOptionsBtn.addEventListener('click', openImportOptionsModal);
