@@ -175,36 +175,6 @@
       color: var(--station-item-active-text);
     }
     
-    .edit-btn {
-      position: absolute;
-      top: 0;
-      left: 0;
-      background: none;
-      border: none;
-      color: var(--icon-color);
-      cursor: pointer;
-      padding: 0.5rem;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity 0.2s ease, visibility 0.2s ease;
-    }
-    .edit-btn:hover {
-      background-color: var(--icon-hover-bg);
-      color: var(--icon-hover-color);
-    }
-    .edit-btn i {
-      font-size: 1.25rem;
-    }
-    
-    .station-list li.show-edit-btn .edit-btn {
-        opacity: 1;
-        visibility: visible;
-    }
-
     .hidden { display: none !important; }
 
     .station-list li.sortable-ghost {
@@ -370,7 +340,6 @@
     #stationModal .modal-content>div:has(#modalStationName){flex-direction:column;justify-content:center;gap:.5rem!important}
     #modalStationName{width:100%;text-align:center}
     .station-list li.active::after{top:10px;right:5px;width:11px;height:10px}
-    .station-list li .edit-btn{top:2px;left:0;width:34px;height:34px;padding:0 0 0 2px;justify-content:flex-start}
     .station-list{padding-top:1.5px}
     /* Let tall bottom sheets use the free space above them before scrolling */
     .modal-content{max-height:calc(100dvh - 1.5rem)}
@@ -382,8 +351,11 @@
     body.cols-4 .station-list{grid-template-columns:repeat(4,1fr);gap:.3rem;padding-inline:.4rem}
     body.cols-4 .station-list li.active::after{display:none}
     body.cols-4 .station-logo{width:var(--station-logo-width,63px);height:var(--station-logo-height,63px)}
-    body.cols-4 .station-list li .edit-btn{top:14px;left:11px;width:26px;height:26px;padding:0;justify-content:center;background:rgba(255,255,255,.92);box-shadow:0 1px 4px rgba(0,0,0,.2);color:#555}
-    body.cols-4 .station-list li .edit-btn i{font-size:1rem}
+    #editStationList{flex:none;overflow:visible;height:auto;max-height:none;margin:-5px 0 0;padding-inline:0}
+    #editListModal .modal-content{padding-top:0;scrollbar-width:none}
+    #editListModal .modal-content::-webkit-scrollbar{display:none}
+    #editListModal .sheet-head{position:sticky;top:0;z-index:2;background:inherit;padding-top:calc(2rem + 5px);padding-bottom:calc(.25rem + 5px)}
+    #editListModal .sheet-head .modal-title{margin-top:0}
   </style>
 </head>
 <body>
@@ -402,6 +374,17 @@
     </div>
   </main>
   
+  <!-- Edit Stations List -->
+  <div id="editListModal" class="modal-overlay hidden">
+    <div class="modal-content">
+      <div class="sheet-head">
+        <button id="closeEditListBtn" class="modal-close-btn"><i class="ph ph-x"></i></button>
+        <h3 class="modal-title" data-lang-key="editStationsBtn">Edit Stations</h3>
+      </div>
+      <ul id="editStationList" class="station-list"></ul>
+    </div>
+  </div>
+
   <!-- Edit Station Modal -->
   <div id="stationModal" class="modal-overlay hidden">
     <div class="modal-content">
@@ -475,6 +458,7 @@
         <div class="settings-section">
             <h4 class="settings-section-title" data-lang-key="manageListTitle">Manage List</h4>
             <button id="addStationBtn" class="btn-secondary" data-lang-key="addStationBtn">Add New Station</button>
+            <button id="editStationsBtn" class="btn-secondary" data-lang-key="editStationsBtn">Edit Stations</button>
             <button id="openImportOptionsBtn" class="btn-secondary" data-lang-key="importBtn">Import...</button>
             <button id="openExportOptionsBtn" class="btn-secondary" data-lang-key="exportBtn">Export...</button>
             <input type="file" id="fileInput" accept=".json,.m3u,.m3u8" class="hidden">
@@ -717,7 +701,8 @@
         settingsTitle: { en: 'Settings', ar: 'الإعدادات' },
         appearanceTitle: { en: 'Appearance', ar: 'المظهر' },
         manageListTitle: { en: 'Manage List', ar: 'إدارة القائمة' },
-        addStationBtn: { en: 'Add New Station', ar: 'إضافة محطة جديدة' },
+        addStationBtn: { en: 'Add New Station', ar: 'إضافة إذاعة جديدة' },
+        editStationsBtn: { en: 'Edit Stations', ar: 'تعديل الإذاعات' },
         importBtn: { en: 'Import', ar: 'استيراد' },
         exportBtn: { en: 'Export', ar: 'تصدير' },
         resetBtn: { en: 'Reset to Default', ar: 'إعادة للوضع الافتراضي' },
@@ -728,7 +713,7 @@
         logoUrlLabel: { en: 'Logo URL', ar: 'رابط الشعار' },
         deleteBtn: { en: 'Delete', ar: 'حذف' },
         saveBtn: { en: 'Save', ar: 'حفظ' },
-        addStationModalTitle: { en: 'Add New Station', ar: 'إضافة محطة جديدة' },
+        addStationModalTitle: { en: 'Add New Station', ar: 'إضافة إذاعة جديدة' },
         stationNameLabel: { en: 'Station Name', ar: 'اسم المحطة' },
         importModalTitle: { en: 'Import List', ar: 'استيراد قائمة' },
         importConfirmText: { en: 'New list ready. Merge with current list or replace it?', ar: 'القائمة الجديدة جاهزة. هل تريد دمجها مع الحالية أم استبدالها؟' },
@@ -887,12 +872,13 @@
     const getStationName = (station) => { if (typeof station.name === 'object' && station.name !== null) { return station.name[currentLang] || station.name['en']; } return station.name; };
     const updateLogoPlaceholders = (cols) => { const n = (cols ?? localStorage.getItem('stationColumns')) === '4' ? 63 : 68; [['customStationWidthInput', 'stationLogoWidthPlaceholder'], ['customStationHeightInput', 'stationLogoHeightPlaceholder']].forEach(([id, key]) => { const el = document.getElementById(id); if (el && translations[key]) el.placeholder = translations[key][currentLang].replace('68', n); }); };
     const setLanguage = (lang) => { currentLang = lang; localStorage.setItem('language', lang); document.documentElement.lang = lang; body.classList.toggle('lang-ar', lang === 'ar'); document.querySelectorAll('[data-lang-key]').forEach(el => { const key = el.getAttribute('data-lang-key'); if (translations[key] && translations[key][lang]) { el.textContent = translations[key][lang]; } }); document.querySelectorAll('[data-lang-placeholder-key]').forEach(el => { const key = el.getAttribute('data-lang-placeholder-key'); if (translations[key] && translations[key][lang]) { el.placeholder = translations[key][lang]; } }); const savedTitle = localStorage.getItem('customTitle'); if (!savedTitle) { mainTitle.textContent = translations.pageTitle[lang]; } renderStationList(); updateThemeButtonText(); updateLangButtonText(); updateLogoPlaceholders(); };
-    const renderStationList = () => { const currentlyPlayingUrl = stationListUL.querySelector('li.active')?.dataset.url; stationListUL.innerHTML = ''; stations.forEach((station, index) => { const li = document.createElement("li"); li.dataset.index = index; if (station.url === currentlyPlayingUrl) { li.classList.add('active'); } li.dataset.url = station.url; const stationName = getStationName(station); li.innerHTML = `<img src="${station.logoUrl || 'icon-1024.png'}" class="station-logo" onerror="this.onerror=null;this.src='icon-1024.png';"><span class="station-name-text">${stationName}</span><button class="edit-btn"><i class="ph ph-dots-three-vertical"></i></button>`; li.addEventListener("click", (e) => { if (e.target.closest('.edit-btn')) return; playStation(li, station); }); const editBtn = li.querySelector('.edit-btn'); editBtn.addEventListener('click', (e) => { e.stopPropagation(); openEditModal(station, index); }); let hideTimer = null; li.addEventListener('touchstart', (e) => { if (e.target.closest('.edit-btn')) return; clearTimeout(hideTimer); const isAlreadyShown = li.classList.contains('show-edit-btn'); document.querySelectorAll('.station-list li.show-edit-btn').forEach(item => item.classList.remove('show-edit-btn')); if (!isAlreadyShown) { li.classList.add('show-edit-btn'); hideTimer = setTimeout(() => { li.classList.remove('show-edit-btn'); }, 5000); } }, { passive: true }); stationListUL.appendChild(li); }); };
+    const renderStationList = () => { const currentlyPlayingUrl = stationListUL.querySelector('li.active')?.dataset.url; stationListUL.innerHTML = ''; stations.forEach((station, index) => { const li = document.createElement("li"); li.dataset.index = index; if (station.url === currentlyPlayingUrl) { li.classList.add('active'); } li.dataset.url = station.url; const stationName = getStationName(station); li.innerHTML = `<img src="${station.logoUrl || 'icon-1024.png'}" class="station-logo" onerror="this.onerror=null;this.src='icon-1024.png';"><span class="station-name-text">${stationName}</span>`; li.addEventListener("click", () => playStation(li, station)); stationListUL.appendChild(li); }); };
+    const renderEditList = () => { const list = document.getElementById('editStationList'); list.innerHTML = ''; stations.forEach((station, index) => { const li = document.createElement('li'); li.innerHTML = `<img src="${station.logoUrl || 'icon-1024.png'}" class="station-logo" onerror="this.onerror=null;this.src='icon-1024.png';"><span class="station-name-text">${getStationName(station)}</span>`; li.addEventListener('click', () => openEditModal(station, index)); list.appendChild(li); }); };
     const openEditModal = (station, index) => { const stationName = getStationName(station); currentEditingIndex = index; modalStationImage.src = station.logoUrl; modalStationName.textContent = stationName; editStationName.value = stationName; editStreamUrl.value = station.url; editLogoUrl.value = station.logoUrl; editStationDescription.value = station.description || ''; editMediaType.value = station.type || 'audio'; editUseProxy.checked = station.proxied || /^http:\/\//i.test(station.url || '') || ((station.type || 'audio') !== 'video' && /\.m3u8/i.test(station.url || '')); stationModal.classList.remove('hidden'); };
     const saveStationChanges = e => { e.preventDefault(); if (currentEditingIndex === null) return; const station = stations[currentEditingIndex]; const newName = editStationName.value.trim(); const newUrl = editStreamUrl.value.trim(); if (!newName || !newUrl) return alert(translations.alertRequired[currentLang]); if (typeof station.name === 'object' && station.name !== null) { station.name[currentLang] = newName; } else { station.name = newName; } station.url = newUrl; station.logoUrl = editLogoUrl.value.trim(); station.description = editStationDescription.value.trim(); station.type = editMediaType.value; station.proxied = editUseProxy.checked; saveAndRerender(); closeEditModal(); };
     const saveNewStation = e => { e.preventDefault(); const name = addStationNameInput.value.trim(), url = addStreamUrl.value.trim(); if (!name || !url) return alert(translations.alertRequired[currentLang]); stations.push({ name: { en: name, ar: name }, url, logoUrl: addLogoUrl.value.trim(), description: addStationDescription.value.trim(), type: addMediaType.value, proxied: addUseProxy.checked }); saveAndRerender(); closeAddModal(); };
     const saveStations = () => localStorage.setItem('savedStations', JSON.stringify(stations));
-    const saveAndRerender = () => { saveStations(); renderStationList(); };
+    const saveAndRerender = () => { saveStations(); renderStationList(); renderEditList(); };
     const openDeleteConfirm = (station, index) => { currentEditingIndex = index; const stationName = getStationName(station); deleteConfirmText.textContent = translations.deleteConfirmText[currentLang].replace('{stationName}', stationName); deleteConfirmModal.classList.remove('hidden'); };
     const closeEditModal = () => stationModal.classList.add('hidden');
     const closeDeleteConfirm = () => deleteConfirmModal.classList.add('hidden');
@@ -978,6 +964,10 @@
         langToggleBtn.addEventListener('click', toggleLanguageAndClose);
         addStationBtn.addEventListener('click', () => { closeSettingsModal(); openAddModal(); });
         addStationForm.addEventListener('submit', saveNewStation);
+        const editListModal = document.getElementById('editListModal');
+        document.getElementById('editStationsBtn').addEventListener('click', () => { closeSettingsModal(); renderEditList(); editListModal.classList.remove('hidden'); });
+        document.getElementById('closeEditListBtn').addEventListener('click', () => editListModal.classList.add('hidden'));
+        editListModal.addEventListener('click', e => e.target === editListModal && editListModal.classList.add('hidden'));
         openImportOptionsBtn.addEventListener('click', openImportOptionsModal);
         openExportOptionsBtn.addEventListener('click', openExportOptionsModal);
         closeImportOptionsBtn.addEventListener('click', closeImportOptionsModal);
@@ -1005,7 +995,7 @@
         mediaTypeSelectModal.addEventListener('click', e => e.target === mediaTypeSelectModal && mediaTypeSelectModal.classList.add('hidden'));
         setMediaTypeAudioBtn.addEventListener('click', () => setImportedMediaType('audio'));
         setMediaTypeVideoBtn.addEventListener('click', () => setImportedMediaType('video'));
-        new Sortable(stationListUL, { animation: 150, ghostClass: 'sortable-ghost', delay: 250, delayOnTouchOnly: true, filter: '.edit-btn', onEnd: function (evt) { const movedItem = stations.splice(evt.oldIndex, 1)[0]; stations.splice(evt.newIndex, 0, movedItem); saveStations(); }, });
+        new Sortable(stationListUL, { animation: 150, ghostClass: 'sortable-ghost', delay: 250, delayOnTouchOnly: true, onEnd: function (evt) { const movedItem = stations.splice(evt.oldIndex, 1)[0]; stations.splice(evt.newIndex, 0, movedItem); saveStations(); }, });
         const savedLang = localStorage.getItem('language') || 'en';
         setLanguage(savedLang);
         applyFontSizes();
