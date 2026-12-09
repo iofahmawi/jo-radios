@@ -1044,5 +1044,38 @@
       type.addEventListener('change', sync);
     });
   </script>
+  <script>
+    // Android back button closes the open bottom sheet instead of leaving the site
+    (() => {
+      const overlays = Array.from(document.querySelectorAll('.modal-overlay'));
+      const stack = [];
+      let guard = false, ignore = 0;
+      const isOpen = el => !el.classList.contains('hidden');
+      const sync = () => {
+        if (stack.length && !guard) { history.pushState({ sheet: 1 }, ''); guard = true; }
+        else if (!stack.length && guard) { guard = false; ignore++; history.back(); }
+      };
+      const observer = new MutationObserver(records => {
+        records.forEach(r => {
+          const el = r.target, i = stack.indexOf(el);
+          if (isOpen(el) && i === -1) stack.push(el);
+          else if (!isOpen(el) && i !== -1) stack.splice(i, 1);
+        });
+        sync();
+      });
+      overlays.forEach(el => {
+        observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+        if (isOpen(el)) stack.push(el);
+      });
+      sync();
+      window.addEventListener('popstate', () => {
+        if (ignore > 0) { ignore--; return; }
+        guard = false;
+        const top = stack.pop();
+        if (top) top.classList.add('hidden');
+        sync();
+      });
+    })();
+  </script>
 </body>
 </html>
