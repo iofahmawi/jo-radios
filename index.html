@@ -1077,5 +1077,9 @@
       });
     })();
   </script>
+  <script>
+    // Ask the browser not to evict saved data (logo cache) when storage is low
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  </script>
 </body>
 </html>
