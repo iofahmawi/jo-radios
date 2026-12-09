@@ -1,5 +1,7 @@
 // sw.js
-const CACHE_NAME = 'jordan-radios-complete-v33';
+const CACHE_NAME = 'jordan-radios-complete-v3';
+// Station logos live in their own cache so they survive app updates (version bumps)
+const IMG_CACHE = 'jordan-radios-images-v1';
 
 const APP_SHELL_URLS = [
   './',
@@ -25,7 +27,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((names) =>
-      Promise.all(names.filter((n) => n !== CACHE_NAME).map((n) => caches.delete(n)))
+      Promise.all(names.filter((n) => n !== CACHE_NAME && n !== IMG_CACHE).map((n) => caches.delete(n)))
     )
   );
   self.clients.claim();
@@ -40,8 +42,32 @@ const isCacheable = (request) => {
   return true;
 };
 
+// Cache-first for external logos. Try a CORS fetch first so the cached copy is a real
+// (small) response instead of an opaque one, which browsers count as ~7MB each in quota.
+const handleImage = async (event) => {
+  const { request } = event;
+  const cache = await caches.open(IMG_CACHE);
+  const cached = await cache.match(request.url, { ignoreVary: true });
+  if (cached) return cached;
+  const save = (res) => event.waitUntil(cache.put(request.url, res).catch(() => {}));
+  try {
+    const res = await fetch(request.url, { mode: 'cors', credentials: 'omit' });
+    if (res.ok) save(res.clone());
+    return res;
+  } catch (e) {
+    const res = await fetch(request);
+    if (res.ok || res.type === 'opaque') save(res.clone());
+    return res;
+  }
+};
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
+
+  if (request.method === 'GET' && request.destination === 'image' && new URL(request.url).origin !== self.location.origin) {
+    event.respondWith(handleImage(event));
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(
