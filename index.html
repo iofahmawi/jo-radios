@@ -375,6 +375,9 @@
     /* Let tall bottom sheets use the free space above them before scrolling */
     .modal-content{max-height:calc(100dvh - 1.5rem)}
     .modal-content{padding-top:calc(2rem + 5px)}
+    /* Personalization: 2px above every label and field, except the first field */
+    #personalizationForm label,#personalizationForm input,#personalizationForm select{margin-top:2px}
+    #personalizationForm>div:first-child label{margin-top:0}
     /* Optional 4 stations per row (Personalization > Stations per Row) */
     body.cols-4 .station-list{grid-template-columns:repeat(4,1fr);gap:.3rem;padding-inline:.4rem}
     body.cols-4 .station-list li.active::after{display:none}
