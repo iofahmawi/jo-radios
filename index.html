@@ -360,6 +360,10 @@
     body.lang-ar #stationColumnsSelect{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23222' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 15px center;padding-right:calc(.75rem + 4px)}
     body:not(.lang-ar) #stationColumnsSelect{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23222' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 15px center;padding-left:calc(.75rem + 4px)}
     body.dark-mode #stationColumnsSelect#stationColumnsSelect{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23ddd' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l4 4 4-4'/%3E%3C/svg%3E")}
+    #audioPlayerContainer .plyr__menu{display:none}
+    #playerEditBtn i{font-size:20px;display:block}
+    #audioPlayerContainer #playerEditBtn:hover,#audioPlayerContainer #playerEditBtn:focus,#audioPlayerContainer #playerEditBtn:focus-visible{background:transparent;color:var(--icon-color);outline:none;box-shadow:none}
+    #playerEditBtn{-webkit-tap-highlight-color:transparent}
   </style>
 </head>
 <body>
@@ -371,7 +375,7 @@
           <img id="headerImage" class="header-image" style="display: none;">
           <h1 id="mainTitle" class="main-title" data-lang-key="pageTitle">Jordan Radios</h1>
         </div>
-        <button id="settingsBtn" title="Settings"><i class="ph ph-gear"></i></button>
+        <button id="settingsBtn" title="Settings"><i class="ph ph-list"></i></button>
       </div>
       <ul id="stationList" class="station-list"></ul>
       <div id="audioPlayerContainer"><audio id="audioPlayer"></audio></div>
@@ -433,7 +437,7 @@
   <div id="addStationModal" class="modal-overlay hidden">
       <div class="modal-content">
         <button id="closeAddModalBtn" class="modal-close-btn"><i class="ph ph-x"></i></button>
-        <h3 class="modal-title" data-lang-key="addStationModalTitle">Add New Station</h3>
+        <h3 class="modal-title" data-lang-key="addStationModalTitle">Add Station</h3>
         <form id="addStationForm" class="modal-form">
           <div><label for="addStationNameInput" data-lang-key="stationNameLabel">Station Name</label><input type="text" id="addStationNameInput" required></div>
           <div><label for="addStreamUrl" data-lang-key="streamUrlLabel">Stream URL</label><input type="text" id="addStreamUrl" required></div>
@@ -463,18 +467,18 @@
         <button id="closeSettingsBtn" class="modal-close-btn"><i class="ph ph-x"></i></button>
         <h3 class="modal-title" data-lang-key="settingsTitle">Settings</h3>
         <div class="settings-section">
-            <h4 class="settings-section-title" data-lang-key="appearanceTitle">Appearance</h4>
-            <button id="themeToggleBtn" class="btn-secondary"></button>
-            <button id="langToggleBtn" class="btn-secondary"></button>
-            <button id="personalizeBtn" class="btn-secondary" data-lang-key="personalizeBtn">Personalize UI</button>
-        </div>
-        <div class="settings-section">
             <h4 class="settings-section-title" data-lang-key="manageListTitle">Manage List</h4>
-            <button id="addStationBtn" class="btn-secondary" data-lang-key="addStationBtn">Add New Station</button>
+            <button id="addStationBtn" class="btn-secondary" data-lang-key="addStationBtn">Add Station</button>
             <button id="editStationsBtn" class="btn-secondary" data-lang-key="editStationsBtn">Edit Stations</button>
             <button id="openImportOptionsBtn" class="btn-secondary" data-lang-key="importBtn">Import...</button>
             <button id="openExportOptionsBtn" class="btn-secondary" data-lang-key="exportBtn">Export...</button>
             <input type="file" id="fileInput" accept=".json,.m3u,.m3u8" class="hidden">
+        </div>
+        <div class="settings-section">
+            <h4 class="settings-section-title" data-lang-key="appearanceTitle">Appearance</h4>
+            <button id="themeToggleBtn" class="btn-secondary"></button>
+            <button id="langToggleBtn" class="btn-secondary"></button>
+            <button id="personalizeBtn" class="btn-secondary" data-lang-key="personalizeBtn">Personalize UI</button>
         </div>
         <div class="settings-section">
             <button id="resetBtn" class="btn-danger" data-lang-key="resetBtn">Reset to Default</button>
@@ -714,7 +718,7 @@
         settingsTitle: { en: 'Settings', ar: 'الإعدادات' },
         appearanceTitle: { en: 'Appearance', ar: 'المظهر' },
         manageListTitle: { en: 'Manage List', ar: 'إدارة القائمة' },
-        addStationBtn: { en: 'Add New Station', ar: 'إضافة إذاعة جديدة' },
+        addStationBtn: { en: 'Add Station', ar: 'إضافة إذاعة' },
         fallbackTitle: { en: "Can't play here", ar: 'تعذّر التشغيل هنا' },
         directPlayBtn: { en: 'Play directly', ar: 'تشغيل مباشر' },
         editStationsBtn: { en: 'Edit Stations', ar: 'تعديل الإذاعات' },
@@ -728,7 +732,7 @@
         logoUrlLabel: { en: 'Logo URL', ar: 'رابط الشعار' },
         deleteBtn: { en: 'Delete', ar: 'حذف' },
         saveBtn: { en: 'Save', ar: 'حفظ' },
-        addStationModalTitle: { en: 'Add New Station', ar: 'إضافة إذاعة جديدة' },
+        addStationModalTitle: { en: 'Add Station', ar: 'إضافة إذاعة' },
         stationNameLabel: { en: 'Station Name', ar: 'اسم المحطة' },
         importModalTitle: { en: 'Import List', ar: 'استيراد قائمة' },
         importConfirmText: { en: 'New list ready. Merge with current list or replace it?', ar: 'القائمة الجديدة جاهزة. هل تريد دمجها مع الحالية أم استبدالها؟' },
@@ -990,6 +994,14 @@
         editStationForm.addEventListener('submit', saveStationChanges);
         deleteStationBtn.addEventListener('click', () => openDeleteConfirm(stations[currentEditingIndex], currentEditingIndex));
         settingsBtn.addEventListener('click', openSettingsModal);
+        // The player's gear is replaced by a shortcut to the edit-stations sheet (Plyr rebuilds its controls on every source change)
+        const playerEditBtn = document.createElement('button');
+        Object.assign(playerEditBtn, { type: 'button', id: 'playerEditBtn', className: 'plyr__controls__item plyr__control', innerHTML: '<i class="ph ph-gear"></i>' });
+        playerEditBtn.addEventListener('click', () => playerEditBtn.blur());
+        playerEditBtn.addEventListener('click', () => { const li = stationListUL.querySelector('li.active'); if (li) openEditModal(stations[li.dataset.index], +li.dataset.index); else document.getElementById('editStationsBtn').click(); });
+        const addPlayerEditBtn = () => { const c = document.querySelector('#audioPlayerContainer .plyr__controls'); if (!c) return; playerEditBtn.title = translations.editStationsBtn[currentLang]; if (!c.contains(playerEditBtn)) c.appendChild(playerEditBtn); };
+        new MutationObserver(addPlayerEditBtn).observe(document.getElementById('audioPlayerContainer'), { childList: true, subtree: true });
+        addPlayerEditBtn();
         themeToggleBtn.addEventListener('click', toggleThemeAndClose);
         langToggleBtn.addEventListener('click', toggleLanguageAndClose);
         addStationBtn.addEventListener('click', () => { closeSettingsModal(); openAddModal(); });
