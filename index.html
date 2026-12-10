@@ -319,6 +319,9 @@
     .modal-overlay-small{align-items:end;padding-top:0}
     .modal-content{width:100%;max-width:420px;box-sizing:border-box;border-radius:26px 26px 0 0;padding:1.4rem 1.25rem calc(1.4rem + env(safe-area-inset-bottom));animation:sheet .25s ease-out}
     @keyframes sheet{from{transform:translateY(40px);opacity:0}}
+    /* A closing sheet stays on screen (above any newly opened one) until it has slid out */
+    .modal-overlay{backdrop-filter:none}
+    .modal-overlay.hidden.closing{display:grid!important;z-index:1001;pointer-events:none;overflow:hidden}
     .modal-title{font-size:1.25rem;padding-inline-end:2.5rem}
     .modal-form input,.modal-form select{border-radius:12px;min-height:46px}
     .modal-form input[type=checkbox]{min-height:0;width:20px;height:20px;accent-color:var(--button-primary-bg)}
@@ -998,7 +1001,7 @@
         const playerEditBtn = document.createElement('button');
         Object.assign(playerEditBtn, { type: 'button', id: 'playerEditBtn', className: 'plyr__controls__item plyr__control', innerHTML: '<i class="ph ph-gear"></i>' });
         playerEditBtn.addEventListener('click', () => playerEditBtn.blur());
-        playerEditBtn.addEventListener('click', () => { const li = stationListUL.querySelector('li.active'); if (li) { clearTimeout(directTimer); audioPlayer.pause(); if (videoPlayer) videoPlayer.pause(); openEditModal(stations[li.dataset.index], +li.dataset.index); } else document.getElementById('editStationsBtn').click(); });
+        playerEditBtn.addEventListener('click', () => { const li = stationListUL.querySelector('li.active'); if (li) { clearTimeout(directTimer); openEditModal(stations[li.dataset.index], +li.dataset.index); } else document.getElementById('editStationsBtn').click(); });
         const addPlayerEditBtn = () => { const c = document.querySelector('#audioPlayerContainer .plyr__controls'); if (!c) return; playerEditBtn.title = translations.editStationsBtn[currentLang]; if (!c.contains(playerEditBtn)) c.appendChild(playerEditBtn); };
         new MutationObserver(addPlayerEditBtn).observe(document.getElementById('audioPlayerContainer'), { childList: true, subtree: true });
         addPlayerEditBtn();
@@ -1070,8 +1073,15 @@
       }, { passive: false });
       sheet.addEventListener('touchend', () => {
         const close = dy > 80;
-        reset();
-        if (close) sheet.querySelector('.modal-close-btn').click();
+        if (!close) {
+          // glide back into place instead of jumping
+          if (dy > 0) sheet.animate([{ translate: '0 ' + dy + 'px' }, { translate: '0 0' }], { duration: 220, easing: 'ease-out' });
+          return reset();
+        }
+        // keep the dragged position so the sheet continues downward from there
+        startY = null; dy = 0;
+        sheet.querySelector('.modal-close-btn').click();
+        setTimeout(() => { sheet.style.translate = ''; }, 380);
       });
       sheet.addEventListener('touchcancel', reset);
     });
@@ -1126,6 +1136,30 @@
   <script>
     // Ask the browser not to evict saved data (logo cache) when storage is low
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  </script>
+  <script>
+    // Every sheet slides down when closed, whichever button or action closed it
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+      const sheet = overlay.querySelector('.modal-content');
+      let open = !overlay.classList.contains('hidden'), running = [];
+      new MutationObserver(() => {
+        const now = !overlay.classList.contains('hidden');
+        if (now === open) return;
+        open = now;
+        running.forEach(a => a.cancel());
+        running = [];
+        overlay.classList.toggle('closing', !now);
+        if (now) { sheet.style.translate = ''; return; }
+        const timing = { duration: 350, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' };
+        const slide = sheet.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }], timing);
+        running = [slide, overlay.animate([{ backgroundColor: 'rgba(6,16,20,.55)' }, { backgroundColor: 'rgba(6,16,20,0)' }], timing)];
+        slide.onfinish = () => {
+          overlay.classList.remove('closing');
+          running.forEach(a => a.cancel());
+          running = [];
+        };
+      }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+    });
   </script>
 </body>
 </html>
