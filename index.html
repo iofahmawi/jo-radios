@@ -998,7 +998,7 @@
         const playerEditBtn = document.createElement('button');
         Object.assign(playerEditBtn, { type: 'button', id: 'playerEditBtn', className: 'plyr__controls__item plyr__control', innerHTML: '<i class="ph ph-gear"></i>' });
         playerEditBtn.addEventListener('click', () => playerEditBtn.blur());
-        playerEditBtn.addEventListener('click', () => { const li = stationListUL.querySelector('li.active'); if (li) openEditModal(stations[li.dataset.index], +li.dataset.index); else document.getElementById('editStationsBtn').click(); });
+        playerEditBtn.addEventListener('click', () => { const li = stationListUL.querySelector('li.active'); if (li) { clearTimeout(directTimer); audioPlayer.pause(); if (videoPlayer) videoPlayer.pause(); openEditModal(stations[li.dataset.index], +li.dataset.index); } else document.getElementById('editStationsBtn').click(); });
         const addPlayerEditBtn = () => { const c = document.querySelector('#audioPlayerContainer .plyr__controls'); if (!c) return; playerEditBtn.title = translations.editStationsBtn[currentLang]; if (!c.contains(playerEditBtn)) c.appendChild(playerEditBtn); };
         new MutationObserver(addPlayerEditBtn).observe(document.getElementById('audioPlayerContainer'), { childList: true, subtree: true });
         addPlayerEditBtn();
