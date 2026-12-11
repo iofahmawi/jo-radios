@@ -849,7 +849,7 @@
     const watchDirect = station => { clearTimeout(directTimer); directFailed = false; directUrl = station.type !== 'video' && /^http:\/\//i.test(station.url) ? station.url : null; if (directUrl) directTimer = setTimeout(showFallback, 12000); };
     const audioBox = document.getElementById('audioPlayerContainer');
     audioBox.addEventListener('error', e => { if (!directFailed && isDirectSource(e.target.src)) showFallback(); }, true);
-    audioBox.addEventListener('playing', e => { if (isDirectSource(e.target.currentSrc)) clearTimeout(directTimer); }, true);
+    audioBox.addEventListener('playing', e => { const src = e.target.currentSrc; if (isDirectSource(src) || (hlsAudio && src.startsWith('blob:'))) clearTimeout(directTimer); }, true);
     document.getElementById('closeFallbackBtn').addEventListener('click', () => fallbackModal.classList.add('hidden'));
     fallbackModal.addEventListener('click', e => e.target === fallbackModal && fallbackModal.classList.add('hidden'));
     document.getElementById('directPlayBtn').addEventListener('click', () => { fallbackModal.classList.add('hidden'); audioPlayer.pause(); window.open(directUrl, '_blank', 'popup,width=380,height=220,noopener'); });
