@@ -34,10 +34,11 @@
       "en": "Nai",
       "ar": "Nai"
     },
-    "logoUrl": "https://images-io.pages.dev/img/1000014806-1.jpg",
+    "logoUrl": "https://images-io.pages.dev/img/1000014806-1-.jpg",
     "url": "https://naifm.radioca.st/;",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -144,10 +145,11 @@
       "en": "Ain FM",
       "ar": "Ain FM"
     },
-    "logoUrl": "https://images-io.pages.dev/img/1000076554-converted.jpg",
+    "logoUrl": "https://images-io.pages.dev/img/1000183909.jpg",
     "url": "https://radio.ainfm.site/ainfm",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -234,10 +236,11 @@
       "en": "Jordan Academy of Arabic",
       "ar": "Jordan Academy of Arabic"
     },
-    "logoUrl": "https://images-io.pages.dev/img/1000082596-converted.jpg",
+    "logoUrl": "https://images-io.pages.dev/img/1000183910.jpg",
     "url": "https://eu9.fastcast4u.com/proxy/arabicla?mp=/1",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -284,20 +287,22 @@
       "en": "Monte Carlo Doualiya",
       "ar": "Monte Carlo Doualiya"
     },
-    "logoUrl": "https://images-io.pages.dev/img/1000014841-1.jpg",
+    "logoUrl": "https://images-io.pages.dev/img/1000014841-1-.jpg",
     "url": "https://montecarlodoualiya128k.ice.infomaniak.ch/mc-doualiya.mp3",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
       "en": "Kids",
       "ar": "Kids"
     },
-    "logoUrl": "https://images-io.pages.dev/img/1000014788-1.jpg",
+    "logoUrl": "https://images-io.pages.dev/img/1000014788-1-.jpg",
     "url": "https://dahab.ice.infomaniak.ch/dahab-192.mp3",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
