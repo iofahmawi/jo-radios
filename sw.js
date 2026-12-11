@@ -1,5 +1,5 @@
 // sw.js
-const CACHE_NAME = 'jordan-radios-complete-v3';
+const CACHE_NAME = 'jordan-radios-complete-v5';
 // Station logos live in their own cache so they survive app updates (version bumps)
 const IMG_CACHE = 'jordan-radios-images-v1';
 
