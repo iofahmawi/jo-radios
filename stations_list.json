@@ -244,6 +244,17 @@
   },
   {
     "name": {
+      "en": "Seyaha FM",
+      "ar": "Seyaha FM"
+    },
+    "url": "https://radio-ssl.com/8020/stream",
+    "logoUrl": "https://images-io.pages.dev/img/logo-146.jpg",
+    "description": "",
+    "type": "audio",
+    "proxied": false
+  },
+  {
+    "name": {
       "en": "Rotana Tarab",
       "ar": "Rotana Tarab"
     },
