@@ -244,6 +244,17 @@
   },
   {
     "name": {
+      "en": "Farah Al Nas",
+      "ar": "Farah Al Nas"
+    },
+    "url": "https://stream.castr.com/6968c48ac23b88c1452a70b8/live_8f15cb10f1ff11f0897c03125e027f32/index.fmp4.m3u8",
+    "logoUrl": "https://images-io.pages.dev/img/logo-61.jpg",
+    "description": "",
+    "type": "audio",
+    "proxied": false
+  },
+  {
+    "name": {
       "en": "Seyaha FM",
       "ar": "Seyaha FM"
     },
