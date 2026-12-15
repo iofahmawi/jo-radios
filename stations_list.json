@@ -251,7 +251,7 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-61.jpg",
     "description": "",
     "type": "audio",
-    "proxied": false
+    "proxied": true
   },
   {
     "name": {
