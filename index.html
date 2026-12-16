@@ -856,7 +856,7 @@
         if (streamProbe) streamProbe.abort();
         const ctl = streamProbe = new AbortController(), stale = () => token !== streamInfoToken;
         try {
-            const src = url; // proxied stations already go through the proxy; direct ones only work if the server allows CORS
+            const src = recSrc(url); // always read the stream info through the proxy (direct servers often block CORS)
             const res = await fetch(src, { signal: ctl.signal, cache: 'no-store' });
             if (stale() || !res.ok) return;
             const type = res.headers.get('content-type') || '';
