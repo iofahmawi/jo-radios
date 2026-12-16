@@ -809,7 +809,8 @@
     const nearestBitrate = k => STD_BITRATES.reduce((a, b) => Math.abs(b - k) < Math.abs(a - k) ? b : a);
     const codecFromType = t => { t = (t || '').toLowerCase(); if (/opus/.test(t)) return 'OPUS'; if (/ogg|vorbis/.test(t)) return 'OGG'; if (/aac|mp4/.test(t)) return 'AAC'; if (/mpeg|mp3/.test(t)) return 'MP3'; return ''; };
     const codecFromHls = c => { c = (c || '').toLowerCase(); if (/mp4a\.40/.test(c)) return 'AAC'; if (/mp4a\.69|mp4a\.6b|mp3/.test(c)) return 'MP3'; if (/opus/.test(c)) return 'OPUS'; return 'HLS'; };
-    const infoText = (codec, kbps, hls) => codec && (kbps || hls) ? codec + (kbps ? ` ${Math.round(kbps)}K` : '') : ''; // MP3 128K / AAC 96K; HLS streams show "HLS" when the codec is unknown
+    const infoText = (codec, kbps, hls) => kbps ? [codec, `${Math.round(kbps)}K`].filter(Boolean).join(' ') : (hls && codec ? codec : ''); // MP3 128K / AAC 96K; HLS shows "HLS" when the codec is unknown
+    const sniffCodec = b => { if (!b || b.length < 4) return ''; if (b[0] === 0x4F && b[1] === 0x67 && b[2] === 0x67 && b[3] === 0x53) return 'OGG'; if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) return 'MP3'; if (b[0] === 0xFF && (b[1] & 0xE0) === 0xE0) return (b[1] & 0x06) === 0 ? 'AAC' : 'MP3'; return ''; };
     const hlsInfo = (hls, data, token) => {
         if (token !== streamInfoToken) return;
         const level = hls.levels && hls.levels[data.frag.level], codec = codecFromHls(level && (level.audioCodec || level.codecSet));
@@ -830,7 +831,7 @@
                 if (!stale()) setStreamInfo(infoText(codecFromHls(cd && cd[1]), bw ? +bw[1] / 1000 : 0, true));
                 return;
             }
-            const codec = codecFromType(type);
+            let codec = codecFromType(type);
             let kbps = parseInt((res.headers.get('icy-br') || '').split(',')[0], 10) || 0;
             setStreamInfo(infoText(codec, kbps, false));
             if (kbps || !res.body) return;
@@ -840,6 +841,7 @@
             while (!stale()) {
                 const { value, done } = await reader.read();
                 if (done) break;
+                if (!bytes && !codec) codec = sniffCodec(value);
                 bytes += value.length;
                 const t = performance.now() - t0;
                 if (!mark && t >= 1500) mark = { t, bytes };
