@@ -363,6 +363,12 @@
     body.lang-ar #stationColumnsSelect{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23222' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 15px center;padding-right:calc(.75rem + 4px)}
     body:not(.lang-ar) #stationColumnsSelect{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23222' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 15px center;padding-left:calc(.75rem + 4px)}
     body.dark-mode #stationColumnsSelect#stationColumnsSelect{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23ddd' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l4 4 4-4'/%3E%3C/svg%3E")}
+    #audioPlayerContainer .plyr__controls::after{content:var(--stream-info,"LIVE");order:-1;font-size:10px;font-weight:bold;color:var(--icon-color);background:rgba(128,128,128,.18);border-radius:99px;padding:3px 10px;white-space:nowrap}
+    /* Tidy player row: play + stream info (LIVE until the quality is known) on the left, volume + gear on the right */
+    #audioPlayerContainer .plyr__controls{justify-content:flex-start !important;gap:8px;padding-inline:16px}
+    #audioPlayerContainer .plyr__controls button[data-plyr="mute"]{margin-left:auto}
+    #audioPlayerContainer .plyr__controls::before{content:none !important;display:none}
+    #audioPlayerContainer .plyr__controls::after{font-size:10px;line-height:1;padding:5px 10px;margin:0;letter-spacing:.2px;color:#fff;background:var(--live)}
   </style>
 </head>
 <body>
@@ -793,11 +799,59 @@
         }
     }
     
-    function stopAudioPlayer() { audioPlayer.stop(); }
+    function stopAudioPlayer() { audioPlayer.stop(); streamInfoToken++; setStreamInfo(''); }
     
     // RESTORED: This is the correct, advanced function for HLS audio
+    // ---- Stream info badge (e.g. "MP3 128K"), shown next to LIVE ----
+    let streamInfoToken = 0, streamProbe = null;
+    const setStreamInfo = text => document.getElementById('audioPlayerContainer').style.setProperty('--stream-info', JSON.stringify(text || 'LIVE'));
+    const STD_BITRATES = [32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
+    const nearestBitrate = k => STD_BITRATES.reduce((a, b) => Math.abs(b - k) < Math.abs(a - k) ? b : a);
+    const codecFromType = t => { t = (t || '').toLowerCase(); if (/opus/.test(t)) return 'OPUS'; if (/ogg|vorbis/.test(t)) return 'OGG'; if (/aac|mp4/.test(t)) return 'AAC'; if (/mpeg|mp3/.test(t)) return 'MP3'; return ''; };
+    const codecFromHls = c => { c = (c || '').toLowerCase(); if (/mp4a\.40/.test(c)) return 'AAC'; if (/mp4a\.69|mp4a\.6b|mp3/.test(c)) return 'MP3'; if (/opus/.test(c)) return 'OPUS'; return 'HLS'; };
+    const infoText = (codec, kbps, hls) => codec && (kbps || hls) ? codec + (kbps ? ` ${Math.round(kbps)}K` : '') : ''; // MP3 128K / AAC 96K; HLS streams show "HLS" when the codec is unknown
+    const hlsInfo = (hls, data, token) => {
+        if (token !== streamInfoToken) return;
+        const level = hls.levels && hls.levels[data.frag.level], codec = codecFromHls(level && (level.audioCodec || level.codecSet));
+        let kbps = level && level.bitrate ? level.bitrate / 1000 : 0, estimated = false;
+        if (!kbps) { const st = data.frag.stats, bytes = st && (st.total || st.loaded); if (bytes && data.frag.duration) { kbps = nearestBitrate(bytes * 8 / data.frag.duration / 1000); estimated = true; } }
+        setStreamInfo(infoText(codec, kbps, true));
+    };
+    async function probeStream(url, token) {
+        if (streamProbe) streamProbe.abort();
+        const ctl = streamProbe = new AbortController(), stale = () => token !== streamInfoToken;
+        try {
+            const src = url; // proxied stations already go through the proxy; direct ones only work if the server allows CORS
+            const res = await fetch(src, { signal: ctl.signal, cache: 'no-store' });
+            if (stale() || !res.ok) return;
+            const type = res.headers.get('content-type') || '';
+            if (/mpegurl/i.test(type)) {
+                const txt = await res.text(), bw = txt.match(/BANDWIDTH=(\d+)/), cd = txt.match(/CODECS="([^"]+)"/);
+                if (!stale()) setStreamInfo(infoText(codecFromHls(cd && cd[1]), bw ? +bw[1] / 1000 : 0, true));
+                return;
+            }
+            const codec = codecFromType(type);
+            let kbps = parseInt((res.headers.get('icy-br') || '').split(',')[0], 10) || 0;
+            setStreamInfo(infoText(codec, kbps, false));
+            if (kbps || !res.body) return;
+            // No bitrate header: measure the incoming data for a few seconds (skip the initial burst)
+            const reader = res.body.getReader(), t0 = performance.now();
+            let bytes = 0, mark = null;
+            while (!stale()) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                bytes += value.length;
+                const t = performance.now() - t0;
+                if (!mark && t >= 1500) mark = { t, bytes };
+                else if (mark && t - mark.t >= 3000) { setStreamInfo(infoText(codec, nearestBitrate((bytes - mark.bytes) * 8 / (t - mark.t)), true)); break; }
+            }
+        } catch (e) { /* info is optional */ }
+        finally { ctl.abort(); if (streamProbe === ctl) streamProbe = null; }
+    }
+
     function playAudioStream(station) {
         stopVideoPlayer();
+        const infoToken = ++streamInfoToken; setStreamInfo('');
         if (hlsAudio) { hlsAudio.destroy(); hlsAudio = null; }
         const isM3U8 = station.url.includes('.m3u8');
         const isProxied = station.url.includes('hub-radio.pages.dev');
@@ -809,6 +863,7 @@
                 const hls = hlsAudio = new Hls();
                 hls.on(Hls.Events.MANIFEST_PARSED, () => audioPlayer.play().catch(e => console.warn(`Audio error:`, e)));
                 hls.on(Hls.Events.FRAG_BUFFERED, () => retries = 0);
+                hls.on(Hls.Events.FRAG_LOADED, (_, d) => hlsInfo(hls, d, infoToken));
                 hls.on(Hls.Events.ERROR, (_, data) => {
                     if (!data.fatal || hls !== hlsAudio) return;
                     if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaErrs++ < 2) return hls.recoverMediaError();
@@ -828,6 +883,7 @@
         } else {
             audioPlayer.source = { type: 'audio', title: getStationName(station), sources: [{ src: station.url, type: isM3U8 ? 'application/x-mpegURL' : 'audio/mpeg' }] };
             audioPlayer.play().catch(e => console.warn(`Audio error:`, e));
+            probeStream(station.url, infoToken);
         }
 
         if ('mediaSession' in navigator) {
