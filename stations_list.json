@@ -88,7 +88,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-58.jpg",
     "url": "https://jrtv-live.ercdn.net/jrradio/jordanradiovideo.m3u8",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": true
   },
   {
     "name": {
@@ -98,7 +99,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-38.jpg",
     "url": "https://jrtv-live.ercdn.net/jrradio/ammanradiovideo.m3u8",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": true
   },
   {
     "name": {
@@ -108,7 +110,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-30.jpg",
     "url": "https://jrtv-live.ercdn.net/jrradio/quranradiovideo.m3u8",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": true
   },
   {
     "name": {
@@ -118,7 +121,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-37.jpg",
     "url": "https://jrtv-live.ercdn.net/jrradio/englishradiovideo.m3u8",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": true
   },
   {
     "name": {
@@ -138,7 +142,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-36.jpg",
     "url": "http://s3.voscast.com:8964/;",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": true
   },
   {
     "name": {
@@ -229,7 +234,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-27.jpg",
     "url": "http://fm.ttu.edu.jo:88/broadwavelow.mp3?src=1",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": true
   },
   {
     "name": {
