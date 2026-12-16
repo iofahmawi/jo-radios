@@ -810,7 +810,7 @@
     const codecFromType = t => { t = (t || '').toLowerCase(); if (/opus/.test(t)) return 'OPUS'; if (/ogg|vorbis/.test(t)) return 'OGG'; if (/aac|mp4/.test(t)) return 'AAC'; if (/mpeg|mp3/.test(t)) return 'MP3'; return ''; };
     const codecFromHls = c => { c = (c || '').toLowerCase(); if (/mp4a\.40/.test(c)) return 'AAC'; if (/mp4a\.69|mp4a\.6b|mp3/.test(c)) return 'MP3'; if (/opus/.test(c)) return 'OPUS'; return 'HLS'; };
     const infoText = (codec, kbps, hls) => kbps ? [codec, `${Math.round(kbps)}K`].filter(Boolean).join(' ') : (hls && codec ? codec : ''); // MP3 128K / AAC 96K; HLS shows "HLS" when the codec is unknown
-    const sniffCodec = b => { if (!b || b.length < 4) return ''; if (b[0] === 0x4F && b[1] === 0x67 && b[2] === 0x67 && b[3] === 0x53) return 'OGG'; if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) return 'MP3'; if (b[0] === 0xFF && (b[1] & 0xE0) === 0xE0) return (b[1] & 0x06) === 0 ? 'AAC' : 'MP3'; return ''; };
+    const sniffCodec = (b, o = 0) => { if (!b || b.length < o + 4) return ''; if (b[o] === 0x4F && b[o+1] === 0x67 && b[o+2] === 0x67 && b[o+3] === 0x53) return 'OGG'; if (b[o] === 0x49 && b[o+1] === 0x44 && b[o+2] === 0x33) return o === 0 && b.length > 10 ? sniffCodec(b, 10 + (((b[6] & 0x7f) << 21) | ((b[7] & 0x7f) << 14) | ((b[8] & 0x7f) << 7) | (b[9] & 0x7f))) : ''; if (b[o] === 0xFF && (b[o+1] & 0xE0) === 0xE0) return (b[o+1] & 0x06) === 0 ? 'AAC' : 'MP3'; return ''; };
     const hlsInfo = (hls, data, token) => {
         if (token !== streamInfoToken) return;
         const level = hls.levels && hls.levels[data.frag.level], codec = codecFromHls(level && (level.audioCodec || level.codecSet));
@@ -818,6 +818,30 @@
         if (!kbps) { const st = data.frag.stats, bytes = st && (st.total || st.loaded); if (bytes && data.frag.duration) { kbps = nearestBitrate(bytes * 8 / data.frag.duration / 1000); estimated = true; } }
         setStreamInfo(infoText(codec, kbps, true));
     };
+    // HLS playlist (native playback): read codec/bitrate from the playlist, or measure one segment when it has no usable number
+    async function probeHls(txt, ctl, stale) {
+        const lines = txt.split('\n').map(l => l.trim()), info = (c, k) => { if (!stale()) setStreamInfo(infoText(c, k, true)); };
+        let codecStr = '', kbps = 0, mediaText = txt;
+        const variants = [];
+        lines.forEach((l, i) => { if (l.startsWith('#EXT-X-STREAM-INF')) variants.push({ attrs: l, uri: lines.slice(i + 1).find(x => x && !x.startsWith('#')) }); });
+        if (variants.length) {
+            const audioOnly = v => !/avc1|hvc1|hev1|RESOLUTION=/i.test(v.attrs), v = variants.find(audioOnly) || variants[0];
+            const cd = (v.attrs.match(/CODECS="([^"]+)"/) || [])[1] || '', bw = (v.attrs.match(/[,:]BANDWIDTH=(\d+)/) || [])[1];
+            codecStr = cd.split(',').find(c => /mp4a|ac-3|ec-3|opus|mp3/i.test(c)) || '';
+            if (bw && audioOnly(v)) kbps = +bw / 1000;
+            info(codecFromHls(codecStr), kbps);
+            if (kbps || !v.uri) return;
+            mediaText = await (await fetch(v.uri, { signal: ctl.signal, cache: 'no-store' })).text();
+            if (stale()) return;
+        }
+        const ml = mediaText.split('\n').map(l => l.trim()), at = ml.findIndex(l => l.startsWith('#EXTINF:'));
+        if (at < 0) return;
+        const dur = parseFloat(ml[at].slice(8)), seg = ml.slice(at + 1).find(x => x && !x.startsWith('#'));
+        if (!dur || !seg) return;
+        const bytes = new Uint8Array(await (await fetch(seg, { signal: ctl.signal, cache: 'no-store' })).arrayBuffer());
+        if (stale() || !bytes.length) return;
+        info(sniffCodec(bytes) || codecFromHls(codecStr), nearestBitrate(bytes.length * 8 / dur / 1000));
+    }
     async function probeStream(url, token) {
         if (streamProbe) streamProbe.abort();
         const ctl = streamProbe = new AbortController(), stale = () => token !== streamInfoToken;
@@ -826,11 +850,7 @@
             const res = await fetch(src, { signal: ctl.signal, cache: 'no-store' });
             if (stale() || !res.ok) return;
             const type = res.headers.get('content-type') || '';
-            if (/mpegurl/i.test(type)) {
-                const txt = await res.text(), bw = txt.match(/BANDWIDTH=(\d+)/), cd = txt.match(/CODECS="([^"]+)"/);
-                if (!stale()) setStreamInfo(infoText(codecFromHls(cd && cd[1]), bw ? +bw[1] / 1000 : 0, true));
-                return;
-            }
+            if (/mpegurl/i.test(type)) { const txt = await res.text(); if (!stale()) await probeHls(txt, ctl, stale); return; }
             let codec = codecFromType(type);
             let kbps = parseInt((res.headers.get('icy-br') || '').split(',')[0], 10) || 0;
             setStreamInfo(infoText(codec, kbps, false));
