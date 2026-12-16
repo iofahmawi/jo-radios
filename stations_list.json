@@ -155,8 +155,8 @@
   },
   {
     "name": {
-      "en": "Ain",
-      "ar": "Ain"
+      "en": "Ain FM",
+      "ar": "Ain FM"
     },
     "logoUrl": "https://images-io.pages.dev/img/logo-83.jpg",
     "url": "https://radio.ainfm.site/ainfm",
@@ -276,8 +276,8 @@
   },
   {
     "name": {
-      "en": "Seyaha",
-      "ar": "Seyaha"
+      "en": "Seyaha FM",
+      "ar": "Seyaha FM"
     },
     "url": "https://radio-ssl.com/8020/stream",
     "logoUrl": "https://images-io.pages.dev/img/logo-146.jpg",
@@ -328,6 +328,50 @@
     "description": "",
     "type": "audio",
     "proxied": false
+  },
+  {
+    "name": {
+      "en": "Panorama",
+      "ar": "Panorama"
+    },
+    "url": "https://radio-panoramafm.mbc.net/radio-panoramafm.m3u8",
+    "logoUrl": "https://images-io.pages.dev/img/mbc-panorama.jpg",
+    "description": "",
+    "type": "audio",
+    "proxied": true
+  },
+  {
+    "name": {
+      "en": "MBC FM",
+      "ar": "MBC"
+    },
+    "url": "https://radio-mbcfm.mbc.net/radio-mbcfm.m3u8",
+    "logoUrl": "https://images-io.pages.dev/img/mbc-fm.jpg",
+    "description": "",
+    "type": "audio",
+    "proxied": true
+  },
+  {
+    "name": {
+      "en": "MBC MOOD",
+      "ar": "MBC MOOD"
+    },
+    "url": "https://radio-mbc-mood.mbc.net/radio-mbc-mood.m3u8",
+    "logoUrl": "https://images-io.pages.dev/img/mbc-mood.jpg",
+    "description": "",
+    "type": "audio",
+    "proxied": true
+  },
+  {
+    "name": {
+      "en": "Quraan",
+      "ar": "Quraan"
+    },
+    "url": "https://radio-quraanfm.mbc.net/radio-quraanfm.m3u8",
+    "logoUrl": "https://images-io.pages.dev/img/mbc-quran.jpg",
+    "description": "",
+    "type": "audio",
+    "proxied": true
   },
   {
     "name": {
