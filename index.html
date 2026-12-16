@@ -368,7 +368,17 @@
     #audioPlayerContainer .plyr__controls{justify-content:flex-start !important;gap:8px;padding-inline:16px}
     #audioPlayerContainer .plyr__controls button[data-plyr="mute"]{margin-left:auto}
     #audioPlayerContainer .plyr__controls::before{content:none !important;display:none}
-    #audioPlayerContainer .plyr__controls::after{font-size:10px;line-height:1;padding:5px 10px;margin:0;letter-spacing:.2px;color:#fff;background:var(--live)}
+    /* The LIVE / stream-info badge is now the record button itself: tap it to start recording (shows REC + timer), tap again to stop */
+    #audioPlayerContainer .plyr__controls::after{content:none !important;display:none}
+    #recordBtn{display:flex;align-items:center;gap:4px;border:0;padding:5px 10px;margin:0 3px 0 1px;border-radius:99px;order:-2;cursor:pointer;-webkit-tap-highlight-color:transparent;font-size:10px;line-height:1;font-weight:bold;letter-spacing:.2px;white-space:nowrap;flex-shrink:0}
+    #recordBtn::before{content:var(--stream-info,"LIVE")}
+    #recordBtn i{display:none}
+    #recordBtn .rec-time{display:none;font-size:10px;font-weight:bold;font-variant-numeric:tabular-nums}
+    #recordBtn.rec::before{content:"REC"}
+    #recordBtn.rec .rec-time{display:inline}
+    #recordBtn.rec i{display:block;order:-1;font-size:10px;animation:recPulse 1.2s ease-in-out infinite}
+    @keyframes recPulse{50%{opacity:.35}}
+    #audioPlayerContainer #recordBtn,#audioPlayerContainer #recordBtn:hover,#audioPlayerContainer #recordBtn:focus,#audioPlayerContainer #recordBtn:focus-visible,#audioPlayerContainer #recordBtn.rec,#audioPlayerContainer #recordBtn.rec:hover{background:var(--live) !important;color:#fff !important;outline:none;box-shadow:none}
   </style>
 </head>
 <body>
@@ -799,7 +809,7 @@
         }
     }
     
-    function stopAudioPlayer() { audioPlayer.stop(); streamInfoToken++; setStreamInfo(''); }
+    function stopAudioPlayer() { audioPlayer.stop(); streamInfoToken++; setStreamInfo(''); lastAudioStation = null; }
     
     // RESTORED: This is the correct, advanced function for HLS audio
     // ---- Stream info badge (e.g. "MP3 128K"), shown next to LIVE ----
@@ -871,9 +881,85 @@
         finally { ctl.abort(); if (streamProbe === ctl) streamProbe = null; }
     }
 
+    // ---- Recording: saves the live stream to a file (MP3/AAC as received, HLS by collecting its segments) ----
+    let rec = null, lastAudioStation = null;
+    const recL = (ar, en) => (typeof currentLang !== 'undefined' && currentLang === 'ar') ? ar : en;
+    const extOfCodec = c => ({ MP3: 'mp3', AAC: 'aac', OGG: 'ogg', OPUS: 'ogg' })[c] || '';
+    const recSrc = url => url.includes('hub-radio.pages.dev') ? url : `https://hub-radio.pages.dev/?url=${encodeURIComponent(url)}`;
+    const recSleep = (ms, signal) => new Promise(r => { const t = setTimeout(r, ms); signal.addEventListener('abort', () => { clearTimeout(t); r(); }, { once: true }); });
+    const recFetchBytes = async (url, signal) => new Uint8Array(await (await fetch(url, { signal, cache: 'no-store' })).arrayBuffer());
+    const recFetchText = async (url, signal) => (await fetch(url, { signal, cache: 'no-store' })).text();
+    const recPush = (r, bytes) => { r.chunks.push(bytes); r.bytes += bytes.length; };
+    async function recordHls(r, src, text) {
+        const sig = r.ctl.signal;
+        let plUrl = src;
+        if (/#EXT-X-STREAM-INF/.test(text)) {   // master playlist: prefer an audio-only variant
+            const ls = text.split('\n').map(l => l.trim()), vs = [];
+            ls.forEach((l, i) => { if (l.startsWith('#EXT-X-STREAM-INF')) vs.push({ a: l, uri: ls.slice(i + 1).find(x => x && !x.startsWith('#')) }); });
+            const v = vs.find(x => !/avc1|hvc1|hev1|RESOLUTION=/i.test(x.a)) || vs[0];
+            if (!v || !v.uri) throw new Error('no variant');
+            plUrl = v.uri; text = await recFetchText(plUrl, sig);
+        }
+        const seen = new Set(); let first = true, init = false;
+        while (!sig.aborted) {
+            const ls = text.split('\n').map(l => l.trim()), segs = [];
+            ls.forEach((l, i) => { if (l.startsWith('#EXTINF:')) { const u = ls.slice(i + 1).find(x => x && !x.startsWith('#')); if (u) segs.push(u); } });
+            const map = ls.find(l => l.startsWith('#EXT-X-MAP')), mapUri = map && (map.match(/URI="([^"]+)"/) || [])[1];
+            if (mapUri && !init) { init = true; recPush(r, await recFetchBytes(mapUri, sig)); r.ext = 'm4a'; }
+            const fresh = segs.filter(u => !seen.has(u));
+            segs.forEach(u => seen.add(u));
+            for (const u of (first ? fresh.slice(-1) : fresh)) {   // start from the live edge
+                if (sig.aborted) break;
+                try {
+                    const b = await recFetchBytes(u, sig);
+                    if (!r.ext) r.ext = extOfCodec(sniffCodec(b)) || (b[0] === 0x47 ? 'ts' : '');
+                    recPush(r, b);
+                } catch (e) { if (sig.aborted) break; }
+            }
+            first = false;
+            const td = parseFloat((text.match(/#EXT-X-TARGETDURATION:(\d+)/) || [])[1]) || 6;
+            await recSleep(Math.max(1000, td * 500), sig);
+            if (sig.aborted) break;
+            text = await recFetchText(plUrl, sig);
+        }
+    }
+    async function recordStream(r, url) {
+        const src = recSrc(url), res = await fetch(src, { signal: r.ctl.signal, cache: 'no-store' });
+        if (!res.ok) throw new Error('stream');
+        const type = res.headers.get('content-type') || '';
+        if (/mpegurl/i.test(type)) { r.ext = ''; return recordHls(r, src, await res.text()); }
+        if (!res.body) throw new Error('stream');
+        r.ext = extOfCodec(codecFromType(type));
+        const reader = res.body.getReader();
+        for (;;) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            if (!r.bytes && !r.ext) r.ext = extOfCodec(sniffCodec(value));
+            recPush(r, value);
+        }
+    }
+    function saveRecording(r) {
+        const ext = r.ext || 'mp3', p = n => String(n).padStart(2, '0'), d = new Date();
+        const mime = { mp3: 'audio/mpeg', aac: 'audio/aac', ogg: 'audio/ogg', m4a: 'audio/mp4', ts: 'video/mp2t' }[ext] || 'application/octet-stream';
+        const name = `${r.name} ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}.${p(d.getMinutes())}`.replace(/[\\/:*?"<>|]/g, '-') + '.' + ext;
+        const href = URL.createObjectURL(new Blob(r.chunks, { type: mime })), a = Object.assign(document.createElement('a'), { href, download: name });
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(href), 60000);
+    }
+    async function toggleRecording(btn) {
+        if (rec) { rec.ctl.abort(); return; }
+        if (!lastAudioStation) { alert(recL('اختر إذاعة أولاً', 'Pick a station first')); return; }
+        const station = lastAudioStation, timeEl = btn.querySelector('.rec-time');
+        const r = rec = { ctl: new AbortController(), chunks: [], bytes: 0, ext: '', name: getStationName(station), t0: Date.now() };
+        const tick = () => { const s = Math.floor((Date.now() - r.t0) / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), q = s % 60; timeEl.textContent = (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(q).padStart(2, '0'); };
+        btn.classList.add('rec'); tick(); const timer = setInterval(tick, 1000);
+        try { await recordStream(r, station.url); } catch (e) { /* abort = normal stop */ }
+        clearInterval(timer); btn.classList.remove('rec'); rec = null;
+        if (r.bytes) saveRecording(r); else alert(recL('تعذر التسجيل من هذه الإذاعة', 'Could not record this station'));
+    }
+
     function playAudioStream(station) {
         stopVideoPlayer();
-        const infoToken = ++streamInfoToken; setStreamInfo('');
+        const infoToken = ++streamInfoToken; setStreamInfo(''); lastAudioStation = station;
         if (hlsAudio) { hlsAudio.destroy(); hlsAudio = null; }
         const isM3U8 = station.url.includes('.m3u8');
         const isProxied = station.url.includes('hub-radio.pages.dev');
@@ -1071,6 +1157,14 @@
         editStationForm.addEventListener('submit', saveStationChanges);
         deleteStationBtn.addEventListener('click', () => openDeleteConfirm(stations[currentEditingIndex], currentEditingIndex));
         settingsBtn.addEventListener('click', openSettingsModal);
+        // Record button inside the player controls (Plyr rebuilds its controls on every source change)
+        const recordBtn = document.createElement('button');
+        Object.assign(recordBtn, { type: 'button', id: 'recordBtn', className: 'plyr__controls__item plyr__control', innerHTML: '<i class="ph ph-record"></i><span class="rec-time"></span>' });
+        recordBtn.addEventListener('click', () => { recordBtn.blur(); toggleRecording(recordBtn); });
+        window.addEventListener('beforeunload', e => { if (rec) { e.preventDefault(); e.returnValue = ''; } });
+        const addRecordBtn = () => { try { const c = document.querySelector('#audioPlayerContainer .plyr__controls'); if (!c || c.contains(recordBtn)) return; recordBtn.title = recL('اضغط للتسجيل', 'Tap to record'); const anchor = [...c.children].find(el => el.matches('[data-plyr="mute"]') || el.querySelector('[data-plyr="mute"]')); c.insertBefore(recordBtn, anchor || null); } catch (e) { console.warn('record button', e); } };
+        new MutationObserver(addRecordBtn).observe(document.getElementById('audioPlayerContainer'), { childList: true, subtree: true });
+        addRecordBtn();
         themeToggleBtn.addEventListener('click', toggleThemeAndClose);
         langToggleBtn.addEventListener('click', toggleLanguageAndClose);
         addStationBtn.addEventListener('click', () => { closeSettingsModal(); openAddModal(); });
