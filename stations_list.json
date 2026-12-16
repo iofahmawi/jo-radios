@@ -7,7 +7,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-23.jpg",
     "url": "https://securestreams2.autopo.st:1243/live",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -17,7 +18,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-50.jpg",
     "url": "https://a6.asurahosting.com:7800/stream?_=1789397286698",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -27,7 +29,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-33.jpg",
     "url": "http://45.63.116.205/hls_audio2/audio.m3u8",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": true
   },
   {
     "name": {
@@ -48,7 +51,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-60.jpg",
     "url": "https://mazajfm.ice.infomaniak.ch/mazajfm-192.mp3",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -58,7 +62,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-18.jpg",
     "url": "https://radionoon.radioca.st/;",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -68,7 +73,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-81.jpg",
     "url": "https://hala-alrayamedia.radioca.st/;",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -78,7 +84,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-39.jpg",
     "url": "http://45.63.116.205:8000/stream",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": true
   },
   {
     "name": {
@@ -132,7 +139,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-29.jpg",
     "url": "https://jeishfm-alrayamedia.radioca.st/;",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -164,7 +172,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-34.jpg",
     "url": "https://cast6.my-control-panel.com/proxy/leqaafml/stream",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -174,7 +183,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-22.jpg",
     "url": "http://45.63.116.205/hls_audio4/audio.m3u8",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": true
   },
   {
     "name": {
@@ -184,7 +194,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-21.jpg",
     "url": "https://dc1.serverse.com/proxy/kjxwtpdt/stream",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -194,7 +205,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-32.jpg",
     "url": "https://s10.voscast.com:10441/stream",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -204,7 +216,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-26.jpg",
     "url": "http://jufmstreaming.ju.edu.jo/;",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": true
   },
   {
     "name": {
@@ -214,7 +227,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-35.jpg",
     "url": "https://yufm.yu.edu.jo/broadwave.mp3",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -224,7 +238,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-7.jpg",
     "url": "http://aabufm.aabu.edu.jo/aabufm",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": true
   },
   {
     "name": {
@@ -278,7 +293,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-19.jpg",
     "url": "http://45.63.116.205/hls_audio3/audio.m3u8",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": true
   },
   {
     "name": {
@@ -288,7 +304,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-20.jpg",
     "url": "https://mazajgoldhits.ice.infomaniak.ch/mazajgoldhits-192.mp3?fbclid=IwAR2j_ZU4jreWB0Y4SC4xsW61J21cKuJ3wg7Q0wJZbMsLOEhb8w63bfjEpNI",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -298,7 +315,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-48.jpg",
     "url": "https://live.kwikmotion.com/qmcslkrradiolive/slkrradio/playlist.m3u8",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -308,7 +326,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-56.jpg",
     "url": "https://listen.radioking.com/radio/96766/stream/136030",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -340,7 +359,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-55.jpg",
     "url": "https://securestreams2.autopo.st:1241/live",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -350,7 +370,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-11.jpg",
     "url": "https://securestreams2.autopo.st:1242/live",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -360,7 +381,8 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-47.jpg",
     "url": "https://play995.radioca.st/;",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   },
   {
     "name": {
@@ -370,6 +392,7 @@
     "logoUrl": "https://images-io.pages.dev/img/logo-24.jpg",
     "url": "https://bliss1-alrayamedia.radioca.st/;",
     "description": "",
-    "type": "audio"
+    "type": "audio",
+    "proxied": false
   }
 ]
