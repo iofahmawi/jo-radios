@@ -881,26 +881,87 @@
         finally { ctl.abort(); if (streamProbe === ctl) streamProbe = null; }
     }
 
-    // ---- Recording: saves the live stream to a file (MP3/AAC as received, HLS by collecting its segments) ----
+    // ---- Recording: saves the live stream to a file (audio only: MP3/AAC as received, HLS by collecting its segments; MPEG-TS segments are reduced to their audio track) ----
     let rec = null, lastAudioStation = null;
     const recL = (ar, en) => (typeof currentLang !== 'undefined' && currentLang === 'ar') ? ar : en;
     const extOfCodec = c => ({ MP3: 'mp3', AAC: 'aac', OGG: 'ogg', OPUS: 'ogg' })[c] || '';
     const recSrc = url => url.includes('hub-radio.pages.dev') ? url : `https://hub-radio.pages.dev/?url=${encodeURIComponent(url)}`;
     const recSleep = (ms, signal) => new Promise(r => { const t = setTimeout(r, ms); signal.addEventListener('abort', () => { clearTimeout(t); r(); }, { once: true }); });
-    const recFetchBytes = async (url, signal) => new Uint8Array(await (await fetch(url, { signal, cache: 'no-store' })).arrayBuffer());
+    const recFetchBytes = async (url, signal) => { const res = await fetch(url, { signal, cache: 'no-store' }); if (!res.ok) throw new Error('HTTP ' + res.status); return new Uint8Array(await res.arrayBuffer()); };   // error pages must never end up inside the recording
     const recFetchText = async (url, signal) => (await fetch(url, { signal, cache: 'no-store' })).text();
     const recPush = (r, bytes) => { r.chunks.push(bytes); r.bytes += bytes.length; };
+    const recConcat = parts => { const o = new Uint8Array(parts.reduce((n, x) => n + x.length, 0)); let i = 0; parts.forEach(x => { o.set(x, i); i += x.length; }); return o; };
+    // Identify what the bytes really are (so the file extension matches the content): aac (ADTS) / latm (LOAS) / mp3 / ogg / m4a (fMP4) / ts (MPEG-TS), '' = unknown
+    function sniffExt(b) {
+        let o = 0;
+        while (b.length > o + 10 && b[o] === 0x49 && b[o+1] === 0x44 && b[o+2] === 0x33) o += 10 + (((b[o+6] & 0x7f) << 21) | ((b[o+7] & 0x7f) << 14) | ((b[o+8] & 0x7f) << 7) | (b[o+9] & 0x7f)) + (b[o+5] & 0x10 ? 10 : 0);   // skip ID3 tags
+        if (b[o] === 0x4F && b[o+1] === 0x67 && b[o+2] === 0x67 && b[o+3] === 0x53) return 'ogg';
+        if (b[o] === 0x47 && (b.length < o + 189 || b[o+188] === 0x47)) return 'ts';
+        if (b.length > o + 8 && /^(ftyp|styp|moof|moov)$/.test(String.fromCharCode(b[o+4], b[o+5], b[o+6], b[o+7]))) return 'm4a';
+        const end = Math.min(b.length - 6, o + 4096);
+        for (let i = o; i < end; i++) {
+            if (b[i] !== 0xFF && b[i] !== 0x56) continue;
+            if (b[i] === 0x56) { if ((b[i+1] & 0xE0) === 0xE0) return 'latm'; continue; }
+            if ((b[i+1] & 0xF6) === 0xF0 && ((b[i+2] >> 2) & 15) < 13) {   // ADTS header: confirm with the next frame's sync when it is in range
+                const len = ((b[i+3] & 3) << 11) | (b[i+4] << 3) | (b[i+5] >> 5), nx = i + len;
+                if (len >= 7 && (nx + 2 > b.length || (b[nx] === 0xFF && (b[nx+1] & 0xF6) === 0xF0))) return 'aac';
+            } else if ((b[i+1] & 0xE0) === 0xE0 && ((b[i+1] >> 3) & 3) !== 1 && ((b[i+1] >> 1) & 3) !== 0 && (b[i+2] >> 4) !== 15 && ((b[i+2] >> 2) & 3) !== 3) return 'mp3';
+        }
+        return '';
+    }
+    // MPEG-TS segment -> raw audio elementary stream (ADTS AAC / MP3). Drops video and metadata so the file is audio only.
+    // st = { pmt, pid, type } is kept between segments
+    function tsAudio(b, st) {
+        const out = [];
+        for (let p = 0; p + 188 <= b.length; p += 188) {
+            if (b[p] !== 0x47) { const q = b.indexOf(0x47, p + 1); if (q < 0) break; p = q - 188; continue; }   // lost sync: jump to the next sync byte
+            const pid = ((b[p+1] & 0x1F) << 8) | b[p+2], pusi = b[p+1] & 0x40, afc = (b[p+3] >> 4) & 3, end = p + 188;
+            let o = p + 4;
+            if (afc & 2) o += 1 + b[o];
+            if (!(afc & 1) || o >= end) continue;
+            if (pid === 0 && pusi) {   // PAT -> PMT pid
+                const s = o + 1 + b[o], len = ((b[s+1] & 0x0F) << 8) | b[s+2];
+                for (let i = s + 8; i + 4 <= Math.min(s + 3 + len - 4, end); i += 4) if ((b[i] << 8 | b[i+1]) !== 0) { st.pmt = ((b[i+2] & 0x1F) << 8) | b[i+3]; break; }
+            } else if (pid === st.pmt && pusi) {   // PMT -> first audio stream
+                const s = o + 1 + b[o], len = ((b[s+1] & 0x0F) << 8) | b[s+2], pil = ((b[s+10] & 0x0F) << 8) | b[s+11];
+                for (let i = s + 12 + pil; i + 5 <= Math.min(s + 3 + len - 4, end); i += 5 + (((b[i+3] & 0x0F) << 8) | b[i+4]))
+                    if (st.pid < 0 && [0x0F, 0x11, 0x03, 0x04].includes(b[i])) { st.type = b[i]; st.pid = ((b[i+1] & 0x1F) << 8) | b[i+2]; }
+            } else if (pid === st.pid) {
+                if (pusi) { if (b[o] !== 0 || b[o+1] !== 0 || b[o+2] !== 1) continue; o += 9 + b[o+8]; }   // skip the PES header
+                if (o < end) out.push(b.subarray(o, end));
+            }
+        }
+        return recConcat(out);
+    }
+    // HLS "packed audio" segments each start with an ID3 tag; left between the AAC frames it confuses players (wrong duration, playback stops early). Keep whole ADTS frames only
+    function adtsOnly(b) {
+        const out = [];
+        for (let i = 0; i + 7 <= b.length; ) {
+            if (b[i] === 0x49 && b[i+1] === 0x44 && b[i+2] === 0x33 && i + 10 <= b.length) { i += 10 + (((b[i+6] & 0x7f) << 21) | ((b[i+7] & 0x7f) << 14) | ((b[i+8] & 0x7f) << 7) | (b[i+9] & 0x7f)) + (b[i+5] & 0x10 ? 10 : 0); continue; }
+            const len = ((b[i+3] & 3) << 11) | (b[i+4] << 3) | (b[i+5] >> 5);
+            if (b[i] === 0xFF && (b[i+1] & 0xF6) === 0xF0 && len >= 7 && i + len <= b.length) { out.push(b.subarray(i, i + len)); i += len; }
+            else i++;
+        }
+        return recConcat(out);
+    }
     async function recordHls(r, src, text) {
         const sig = r.ctl.signal;
         let plUrl = src;
         if (/#EXT-X-STREAM-INF/.test(text)) {   // master playlist: prefer an audio-only variant
             const ls = text.split('\n').map(l => l.trim()), vs = [];
             ls.forEach((l, i) => { if (l.startsWith('#EXT-X-STREAM-INF')) vs.push({ a: l, uri: ls.slice(i + 1).find(x => x && !x.startsWith('#')) }); });
-            const v = vs.find(x => !/avc1|hvc1|hev1|RESOLUTION=/i.test(x.a)) || vs[0];
+            const bw = x => +((x.a.match(/[,:]BANDWIDTH=(\d+)/) || [])[1]) || 0;
+            // audio-only variant first; otherwise the smallest one (we only keep its audio, no point in downloading the best video)
+            const v = vs.find(x => !/avc1|hvc1|hev1|RESOLUTION=/i.test(x.a)) || [...vs].sort((x, y) => bw(x) - bw(y))[0];
             if (!v || !v.uri) throw new Error('no variant');
-            plUrl = v.uri; text = await recFetchText(plUrl, sig);
+            plUrl = v.uri;
+            const grp = (v.a.match(/AUDIO="([^"]+)"/) || [])[1];   // audio delivered as a separate rendition: use its playlist
+            const alt = grp && ls.filter(l => l.startsWith('#EXT-X-MEDIA') && /TYPE=AUDIO/.test(l) && l.includes(`GROUP-ID="${grp}"`) && /URI="/.test(l));
+            const am = alt && (alt.find(l => /DEFAULT=YES/.test(l)) || alt[0]);
+            if (am) plUrl = (am.match(/URI="([^"]+)"/) || [])[1];
+            text = await recFetchText(plUrl, sig);
         }
-        const seen = new Set(); let first = true, init = false;
+        const seen = new Set(), ts = { pmt: -1, pid: -1, type: 0 }; let first = true, init = false;
         while (!sig.aborted) {
             const ls = text.split('\n').map(l => l.trim()), segs = [];
             ls.forEach((l, i) => { if (l.startsWith('#EXTINF:')) { const u = ls.slice(i + 1).find(x => x && !x.startsWith('#')); if (u) segs.push(u); } });
@@ -911,9 +972,11 @@
             for (const u of (first ? fresh.slice(-1) : fresh)) {   // start from the live edge
                 if (sig.aborted) break;
                 try {
-                    const b = await recFetchBytes(u, sig);
-                    if (!r.ext) r.ext = extOfCodec(sniffCodec(b)) || (b[0] === 0x47 ? 'ts' : '');
-                    recPush(r, b);
+                    const b = await recFetchBytes(u, sig), kind = sniffExt(b);
+                    if (kind === 'ts') {   // MPEG-TS (also the "video" radio streams): keep the audio track only
+                        const a = tsAudio(b, ts);
+                        if (a.length) { if (!r.ext) r.ext = { 0x0F: 'aac', 0x11: 'latm', 0x03: 'mp3', 0x04: 'mp3' }[ts.type] || ''; recPush(r, a); }
+                    } else { if (!r.ext) r.ext = kind; recPush(r, r.ext === 'aac' ? adtsOnly(b) : b); }
                 } catch (e) { if (sig.aborted) break; }
             }
             first = false;
@@ -927,20 +990,21 @@
         const src = recSrc(url), res = await fetch(src, { signal: r.ctl.signal, cache: 'no-store' });
         if (!res.ok) throw new Error('stream');
         const type = res.headers.get('content-type') || '';
-        if (/mpegurl/i.test(type)) { r.ext = ''; return recordHls(r, src, await res.text()); }
+        if (/mpegurl/i.test(type)) { return recordHls(r, src, await res.text()); }
         if (!res.body) throw new Error('stream');
-        r.ext = extOfCodec(codecFromType(type));
+        r.hint = extOfCodec(codecFromType(type));   // only a fallback: servers often label AAC as audio/mpeg
         const reader = res.body.getReader();
+        let head = new Uint8Array(0);
         for (;;) {
             const { value, done } = await reader.read();
             if (done) break;
-            if (!r.bytes && !r.ext) r.ext = extOfCodec(sniffCodec(value));
+            if (!r.ext && head.length < 8192) { head = recConcat([head, value]); r.ext = sniffExt(head); }
             recPush(r, value);
         }
     }
     function saveRecording(r) {
-        const ext = r.ext || 'mp3', p = n => String(n).padStart(2, '0'), d = new Date();
-        const mime = { mp3: 'audio/mpeg', aac: 'audio/aac', ogg: 'audio/ogg', m4a: 'audio/mp4', ts: 'video/mp2t' }[ext] || 'application/octet-stream';
+        const ext = r.ext || r.hint || 'bin', p = n => String(n).padStart(2, '0'), d = new Date();
+        const mime = { mp3: 'audio/mpeg', aac: 'audio/aac', ogg: 'audio/ogg', m4a: 'audio/mp4' }[ext] || 'application/octet-stream';
         const name = `${r.name} ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}.${p(d.getMinutes())}`.replace(/[\\/:*?"<>|]/g, '-') + '.' + ext;
         const href = URL.createObjectURL(new Blob(r.chunks, { type: mime })), a = Object.assign(document.createElement('a'), { href, download: name });
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(href), 60000);
@@ -949,7 +1013,7 @@
         if (rec) { rec.ctl.abort(); return; }
         if (!lastAudioStation) { alert(recL('اختر إذاعة أولاً', 'Pick a station first')); return; }
         const station = lastAudioStation, timeEl = btn.querySelector('.rec-time');
-        const r = rec = { ctl: new AbortController(), chunks: [], bytes: 0, ext: '', name: getStationName(station), t0: Date.now() };
+        const r = rec = { ctl: new AbortController(), chunks: [], bytes: 0, ext: '', hint: '', name: getStationName(station), t0: Date.now() };
         const tick = () => { const s = Math.floor((Date.now() - r.t0) / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), q = s % 60; timeEl.textContent = (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(q).padStart(2, '0'); };
         btn.classList.add('rec'); tick(); const timer = setInterval(tick, 1000);
         try { await recordStream(r, station.url); } catch (e) { /* abort = normal stop */ }
