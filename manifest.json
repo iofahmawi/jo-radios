@@ -1,6 +1,6 @@
 {
-    "name": "Jordan Radios",
-    "short_name": "Jordan Radios",
+    "name": "Radio",
+    "short_name": "Radio",
     "description": " Listen to radio stations from Jordan.",
     "start_url": ".",
     "display": "standalone",
@@ -8,8 +8,8 @@
     "theme_color": "#F8F9FA",
     "icons": [
         {
-            "src": "icon-1024.png",
-            "sizes": "1024x1024",
+            "src": "icon-1600.png",
+            "sizes": "1600x1600",
             "type": "image/png"
         }
     ]
