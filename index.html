@@ -858,7 +858,7 @@
     const sniffCodec = (b, o = 0) => { if (!b || b.length < o + 4) return ''; if (b[o] === 0x4F && b[o+1] === 0x67 && b[o+2] === 0x67 && b[o+3] === 0x53) return 'OGG'; if (b[o] === 0x49 && b[o+1] === 0x44 && b[o+2] === 0x33) return o === 0 && b.length > 10 ? sniffCodec(b, 10 + (((b[6] & 0x7f) << 21) | ((b[7] & 0x7f) << 14) | ((b[8] & 0x7f) << 7) | (b[9] & 0x7f))) : ''; if (b[o] === 0xFF && (b[o+1] & 0xE0) === 0xE0) return (b[o+1] & 0x06) === 0 ? 'AAC' : 'MP3'; return ''; };
     const hlsInfo = (hls, data, token) => {
         if (token !== streamInfoToken) return;
-        const level = hls.levels && hls.levels[data.frag.level], codec = codecFromHls(level && (level.audioCodec || level.codecSet));
+        const level = hls.levels && hls.levels[data.frag.level], listed = codecFromHls(level && (level.audioCodec || level.codecSet)), codec = listed === 'HLS' && hls.detectedCodec || listed;
         let kbps = level && level.bitrate ? level.bitrate / 1000 : 0, estimated = false;
         if (!kbps) { const st = data.frag.stats, bytes = st && (st.total || st.loaded); if (bytes && data.frag.duration) { kbps = nearestBitrate(bytes * 8 / data.frag.duration / 1000); estimated = true; } }
         setStreamInfo(infoText(codec, kbps, true));
@@ -1072,6 +1072,8 @@
                 const hls = hlsAudio = new Hls();
                 hls.on(Hls.Events.MANIFEST_PARSED, () => audioPlayer.play().catch(e => console.warn(`Audio error:`, e)));
                 hls.on(Hls.Events.FRAG_BUFFERED, () => retries = 0);
+                // the real codec, as hls.js found it inside the segments (playlists often don't list it)
+                hls.on(Hls.Events.BUFFER_CODECS, (_, d) => { const t = d.audio || d.audiovideo; if (!t) return; const c = codecFromHls(t.container === 'audio/mpeg' ? 'mp3' : t.levelCodec || t.codec); if (c !== 'HLS') hls.detectedCodec = c; });
                 hls.on(Hls.Events.FRAG_LOADED, (_, d) => { usedBytes += d.frag.stats.loaded || 0; showUsage(); hlsInfo(hls, d, infoToken); });
                 hls.on(Hls.Events.ERROR, (_, data) => {
                     if (!data.fatal || hls !== hlsAudio) return;
