@@ -116,6 +116,8 @@
     #settingsBtn { background: none; border: none; cursor: pointer; padding: 0.5rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--icon-color); transition: background-color 0.2s, color 0.2s; }
     #settingsBtn:hover { background-color: var(--icon-hover-bg); color: var(--icon-hover-color); }
     #settingsBtn i { font-size: 1.5rem; }
+    #settingsBtn { padding: 0; }
+    #settingsBtn svg { width: 23px; height: 23px; display: block; flex-shrink: 0; }
 
     .station-list {
       display: grid;
@@ -378,6 +380,15 @@
     #recordBtn.rec .rec-time{display:inline}
     #recordBtn.rec i{display:block;order:-1;font-size:10px;animation:recPulse 1.2s ease-in-out infinite}
     @keyframes recPulse{50%{opacity:.35}}
+    /* Data-usage chip: sits in the header next to the settings button, visible only while a station is loaded */
+    #dataUsage{display:flex;align-items:center;gap:5px;flex-shrink:0;margin:0;position:relative;left:-3px;border:1px solid rgba(128,128,128,.45);padding:5px 10px;border-radius:99px;background:transparent;color:var(--icon-color);font-size:11px;line-height:1;font-weight:600;font-family:inherit;font-variant-numeric:tabular-nums;direction:ltr;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;box-shadow:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+    #dataUsage[hidden]{display:none}
+    .header-actions{display:flex;align-items:center;gap:2px;margin-inline-start:auto;flex-shrink:0;position:relative;top:1px}
+    #quickAddBtn{width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:none;border-radius:50%;color:var(--icon-color);cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;outline:none;transition:background-color .2s,color .2s}
+    #quickAddBtn i{font-size:23px}
+    #quickAddBtn:hover,#quickAddBtn:active{background:var(--icon-hover-bg);color:var(--icon-hover-color)}
+    #dataUsage i{font-size:13px;opacity:.75}
+    #dataUsage:active{background:var(--icon-hover-bg)}
     #audioPlayerContainer #recordBtn,#audioPlayerContainer #recordBtn:hover,#audioPlayerContainer #recordBtn:focus,#audioPlayerContainer #recordBtn:focus-visible,#audioPlayerContainer #recordBtn.rec,#audioPlayerContainer #recordBtn.rec:hover{background:var(--live) !important;color:#fff !important;outline:none;box-shadow:none}
   </style>
 </head>
@@ -390,7 +401,10 @@
           <img id="headerImage" class="header-image" style="display: none;">
           <h1 id="mainTitle" class="main-title" data-lang-key="pageTitle">Jordan Radios</h1>
         </div>
-        <button id="settingsBtn" title="Settings"><i class="ph ph-list"></i></button>
+        <div class="header-actions">
+          <button id="quickAddBtn" type="button" title="Add Station"><i class="ph ph-plus"></i></button>
+          <button id="settingsBtn" title="Settings"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" aria-hidden="true"><path d="M40 44h176M40 100h176M40 156h176M40 212h176"/></svg></button>
+        </div>
       </div>
       <ul id="stationList" class="station-list"></ul>
       <div id="audioPlayerContainer"><audio id="audioPlayer"></audio></div>
@@ -809,12 +823,31 @@
         }
     }
     
-    function stopAudioPlayer() { audioPlayer.stop(); streamInfoToken++; setStreamInfo(''); lastAudioStation = null; }
+    function stopAudioPlayer() { usageEl.hidden = true; audioPlayer.stop(); streamInfoToken++; setStreamInfo(''); lastAudioStation = null; }
     
     // RESTORED: This is the correct, advanced function for HLS audio
     // ---- Stream info badge (e.g. "MP3 128K"), shown next to LIVE ----
     let streamInfoToken = 0, streamProbe = null;
-    const setStreamInfo = text => document.getElementById('audioPlayerContainer').style.setProperty('--stream-info', JSON.stringify(text || 'LIVE'));
+    // ---- Listening data usage: hls.js segments are counted exactly; other streams are estimated from bitrate x playing time ----
+    let usedBytes = 0, usedKbps = 0, usedPos = 0, usedAt = Date.now();
+    // Shown as a chip in the header bar (next to settings), only once a station is playing
+    const usageEl = Object.assign(document.createElement('button'), { type: 'button', id: 'dataUsage', title: 'استهلاك البيانات التقريبي — اضغط للإخفاء، ضغطة مطوّلة للتصفير / Approx. data used — tap to hide, long-press to reset', innerHTML: '<i class="ph ph-cell-signal-full"></i><span></span>' });
+    const usageTxt = usageEl.querySelector('span');
+    const showUsage = () => { const mb = usedBytes / 1048576; usageTxt.textContent = mb >= 1000 ? `${(mb / 1024).toFixed(2)} GB` : `${mb.toFixed(1)} MB`; };
+    // Tap = hide the chip (it comes back when a station is played); long-press = reset the counter
+    let usageHold = null, usageLong = false;
+    usageEl.addEventListener('pointerdown', () => { usageLong = false; clearTimeout(usageHold); usageHold = setTimeout(() => { usageLong = true; usedBytes = 0; showUsage(); if (navigator.vibrate) navigator.vibrate(30); }, 600); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => usageEl.addEventListener(ev, () => clearTimeout(usageHold)));
+    usageEl.addEventListener('contextmenu', e => e.preventDefault());
+    usageEl.addEventListener('click', () => { usageEl.blur(); if (usageLong) { usageLong = false; return; } usageEl.hidden = true; });
+    usageEl.hidden = true; settingsBtn.parentNode.insertBefore(usageEl, getEl('quickAddBtn')); showUsage();
+    setInterval(() => {
+        const m = audioPlayer.media, now = Date.now(), secs = (now - usedAt) / 1000; usedAt = now;
+        if (!m || m.paused || m.currentTime === usedPos) return;
+        usedPos = m.currentTime;
+        if (!hlsAudio) { usedBytes += (usedKbps || 128) * 125 * secs; showUsage(); }   // 128 kbps assumed until the real bitrate is known
+    }, 1000);
+    const setStreamInfo = text => { usedKbps = parseInt((/(\d+)K/.exec(text || '') || [])[1], 10) || 0; document.getElementById('audioPlayerContainer').style.setProperty('--stream-info', JSON.stringify(text || 'LIVE')); };
     const STD_BITRATES = [32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
     const nearestBitrate = k => STD_BITRATES.reduce((a, b) => Math.abs(b - k) < Math.abs(a - k) ? b : a);
     const codecFromType = t => { t = (t || '').toLowerCase(); if (/opus/.test(t)) return 'OPUS'; if (/ogg|vorbis/.test(t)) return 'OGG'; if (/aac|mp4/.test(t)) return 'AAC'; if (/mpeg|mp3/.test(t)) return 'MP3'; return ''; };
@@ -1023,7 +1056,7 @@
 
     function playAudioStream(station) {
         stopVideoPlayer();
-        const infoToken = ++streamInfoToken; setStreamInfo(''); lastAudioStation = station;
+        const infoToken = ++streamInfoToken; setStreamInfo(''); lastAudioStation = station; usageEl.hidden = false;
         if (hlsAudio) { hlsAudio.destroy(); hlsAudio = null; }
         const isM3U8 = station.url.includes('.m3u8');
         const isProxied = station.url.includes('hub-radio.pages.dev');
@@ -1035,7 +1068,7 @@
                 const hls = hlsAudio = new Hls();
                 hls.on(Hls.Events.MANIFEST_PARSED, () => audioPlayer.play().catch(e => console.warn(`Audio error:`, e)));
                 hls.on(Hls.Events.FRAG_BUFFERED, () => retries = 0);
-                hls.on(Hls.Events.FRAG_LOADED, (_, d) => hlsInfo(hls, d, infoToken));
+                hls.on(Hls.Events.FRAG_LOADED, (_, d) => { usedBytes += d.frag.stats.loaded || 0; showUsage(); hlsInfo(hls, d, infoToken); });
                 hls.on(Hls.Events.ERROR, (_, data) => {
                     if (!data.fatal || hls !== hlsAudio) return;
                     if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaErrs++ < 2) return hls.recoverMediaError();
@@ -1073,6 +1106,10 @@
     const watchDirect = station => { clearTimeout(directTimer); directFailed = false; directUrl = station.type !== 'video' && /^http:\/\//i.test(station.url) ? station.url : null; if (directUrl) directTimer = setTimeout(showFallback, 12000); };
     const audioBox = document.getElementById('audioPlayerContainer');
     audioBox.addEventListener('error', e => { if (!directFailed && isDirectSource(e.target.src)) showFallback(); }, true);
+    // Paused/stopped radio must not keep downloading (and counting): halt HLS loading on pause, resume at the live edge on play
+    let hlsPausedAt = 0;
+    audioBox.addEventListener('pause', () => { if (hlsAudio) { hlsPausedAt = Date.now(); try { hlsAudio.stopLoad(); } catch (e) {} } }, true);
+    audioBox.addEventListener('play', e => { if (hlsAudio && hlsPausedAt) { const h = hlsAudio, long = Date.now() - hlsPausedAt > 5000; hlsPausedAt = 0; try { h.startLoad(-1); if (long && h.liveSyncPosition) e.target.currentTime = h.liveSyncPosition; } catch (err) {} } }, true);
     audioBox.addEventListener('playing', e => { const src = e.target.currentSrc; if (isDirectSource(src) || (hlsAudio && src.startsWith('blob:'))) clearTimeout(directTimer); }, true);
     document.getElementById('closeFallbackBtn').addEventListener('click', () => fallbackModal.classList.add('hidden'));
     fallbackModal.addEventListener('click', e => e.target === fallbackModal && fallbackModal.classList.add('hidden'));
@@ -1234,6 +1271,7 @@
         themeToggleBtn.addEventListener('click', toggleThemeAndClose);
         langToggleBtn.addEventListener('click', toggleLanguageAndClose);
         addStationBtn.addEventListener('click', () => { closeSettingsModal(); openAddModal(); });
+        getEl('quickAddBtn').addEventListener('click', openAddModal);
         addStationForm.addEventListener('submit', saveNewStation);
         const editListModal = document.getElementById('editListModal');
         // Show five rows at first; the rest scroll
