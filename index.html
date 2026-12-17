@@ -347,6 +347,8 @@
     #modalStationName{width:100%;text-align:center}
     .station-list li.active::after{top:10px;right:5px;width:11px;height:10px}
     .station-list{padding-top:1.5px}
+    /* Each station tile keeps its own height, so a highlighted one-line name is not stretched to match a two-line neighbour */
+    #stationList{align-items:start}
     /* Let tall bottom sheets use the free space above them before scrolling */
     .modal-content{max-height:calc(100dvh - 1.5rem)}
     .modal-content{padding-top:calc(2rem + 5px)}
