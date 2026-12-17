@@ -979,23 +979,25 @@
         }
         return recConcat(out);
     }
+    // Master playlist -> lightest playlist that carries the audio ('' = not a master playlist)
+    function pickAudioPlaylist(text) {
+        const ls = text.split('\n').map(l => l.trim()), vs = [];
+        ls.forEach((l, i) => { if (l.startsWith('#EXT-X-STREAM-INF')) vs.push({ a: l, uri: ls.slice(i + 1).find(x => x && !x.startsWith('#')) }); });
+        if (!vs.length) return '';
+        const bw = x => +((x.a.match(/[,:]BANDWIDTH=(\d+)/) || [])[1]) || 0;
+        // audio-only variant first (CODECS listed, no video codec); otherwise the smallest one
+        const audioOnly = x => /CODECS="/.test(x.a) && !/avc1|hvc1|hev1|RESOLUTION=/i.test(x.a);
+        const v = vs.find(audioOnly) || [...vs].sort((x, y) => bw(x) - bw(y))[0];
+        const grp = (v.a.match(/AUDIO="([^"]+)"/) || [])[1];   // audio delivered as a separate rendition: use its playlist
+        const alt = grp ? ls.filter(l => l.startsWith('#EXT-X-MEDIA') && /TYPE=AUDIO/.test(l) && l.includes(`GROUP-ID="${grp}"`) && /URI="/.test(l)) : [];
+        const am = alt.find(l => /DEFAULT=YES/.test(l)) || alt[0];
+        return am ? am.match(/URI="([^"]+)"/)[1] : (v.uri || '');
+    }
     async function recordHls(r, src, text) {
         const sig = r.ctl.signal;
         let plUrl = src;
-        if (/#EXT-X-STREAM-INF/.test(text)) {   // master playlist: prefer an audio-only variant
-            const ls = text.split('\n').map(l => l.trim()), vs = [];
-            ls.forEach((l, i) => { if (l.startsWith('#EXT-X-STREAM-INF')) vs.push({ a: l, uri: ls.slice(i + 1).find(x => x && !x.startsWith('#')) }); });
-            const bw = x => +((x.a.match(/[,:]BANDWIDTH=(\d+)/) || [])[1]) || 0;
-            // audio-only variant first; otherwise the smallest one (we only keep its audio, no point in downloading the best video)
-            const v = vs.find(x => !/avc1|hvc1|hev1|RESOLUTION=/i.test(x.a)) || [...vs].sort((x, y) => bw(x) - bw(y))[0];
-            if (!v || !v.uri) throw new Error('no variant');
-            plUrl = v.uri;
-            const grp = (v.a.match(/AUDIO="([^"]+)"/) || [])[1];   // audio delivered as a separate rendition: use its playlist
-            const alt = grp && ls.filter(l => l.startsWith('#EXT-X-MEDIA') && /TYPE=AUDIO/.test(l) && l.includes(`GROUP-ID="${grp}"`) && /URI="/.test(l));
-            const am = alt && (alt.find(l => /DEFAULT=YES/.test(l)) || alt[0]);
-            if (am) plUrl = (am.match(/URI="([^"]+)"/) || [])[1];
-            text = await recFetchText(plUrl, sig);
-        }
+        const picked = pickAudioPlaylist(text);
+        if (picked) { plUrl = picked; text = await recFetchText(plUrl, sig); }
         const seen = new Set(), ts = { pmt: -1, pid: -1, type: 0 }; let first = true, init = false;
         while (!sig.aborted) {
             const ls = text.split('\n').map(l => l.trim()), segs = [];
@@ -1066,7 +1068,7 @@
         if (isM3U8 && isProxied && Hls.isSupported()) {
             audioPlayer.stop();
             let retries = 0, mediaErrs = 0;
-            const connect = () => {
+            const connect = async () => {
                 const hls = hlsAudio = new Hls();
                 hls.on(Hls.Events.MANIFEST_PARSED, () => audioPlayer.play().catch(e => console.warn(`Audio error:`, e)));
                 hls.on(Hls.Events.FRAG_BUFFERED, () => retries = 0);
@@ -1083,7 +1085,14 @@
                     }
                     setTimeout(() => { if (hls !== hlsAudio) return; hls.destroy(); connect(); }, 2000);
                 });
-                hls.loadSource(station.url);
+                // hls.js ignores audio-only variants and may climb to the best video, so hand it the audio playlist directly
+                let source = station.url;
+                try {
+                    const res = await fetch(station.url, { cache: 'no-store' });
+                    if (res.ok) source = pickAudioPlaylist(await res.text()) || station.url;
+                } catch (e) {}
+                if (hls !== hlsAudio) return;   // station changed while loading
+                hls.loadSource(source);
                 hls.attachMedia(audioPlayer.media);
             };
             connect();
