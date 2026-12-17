@@ -1,7 +1,7 @@
 {
     "name": "Radio",
     "short_name": "Radio",
-    "description": " Listen to radio stations from Jordan.",
+    "description": " Listen to radio stations.",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
