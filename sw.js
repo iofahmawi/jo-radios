@@ -6,7 +6,7 @@ const IMG_CACHE = 'jordan-radios-images-v1';
 const APP_SHELL_URLS = [
   './',
   'manifest.json',
-  'icon-1024.png',
+  'icon-1600.png',
   'https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;700&display=swap',
   'https://cdnjs.cloudflare.com/ajax/libs/plyr/3.7.8/plyr.min.css',
   'https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1',
