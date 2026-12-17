@@ -118,7 +118,7 @@
     #settingsBtn i { font-size: 1.5rem; }
     #settingsBtn { padding: 0; }
     #settingsBtn svg { width: 23px; height: 23px; display: block; flex-shrink: 0; }
-    #settingsBtn { position: relative; top: -1px; }
+    #settingsBtn { position: relative; top: -1px; left: 2px; }
 
     .station-list {
       display: grid;
@@ -384,12 +384,9 @@
     #recordBtn.rec i{display:block;order:-1;font-size:10px;position:relative;top:.5px;animation:recPulse 1.2s ease-in-out infinite}
     @keyframes recPulse{50%{opacity:.35}}
     /* Data-usage chip: sits in the header next to the settings button, visible only while a station is loaded */
-    #dataUsage{display:flex;align-items:center;gap:5px;flex-shrink:0;margin:0;position:relative;left:-3px;border:1px solid rgba(128,128,128,.45);padding:5.5px 10px 4.5px;border-radius:99px;background:transparent;color:var(--icon-color);font-size:11px;line-height:1;font-weight:600;font-family:inherit;font-variant-numeric:tabular-nums;direction:ltr;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;box-shadow:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+    #dataUsage{display:flex;align-items:center;gap:5px;flex-shrink:0;margin:0;position:relative;left:-3px;top:-1.5px;border:1px solid rgba(128,128,128,.45);padding:5.5px 10px 4.5px;border-radius:99px;background:transparent;color:var(--icon-color);font-size:11px;line-height:1;font-weight:600;font-family:inherit;font-variant-numeric:tabular-nums;direction:ltr;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;box-shadow:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     #dataUsage[hidden]{display:none}
     .header-actions{display:flex;align-items:center;gap:2px;margin-inline-start:auto;flex-shrink:0;position:relative;top:1px}
-    #quickAddBtn{width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:none;border-radius:50%;color:var(--icon-color);cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;outline:none;transition:background-color .2s,color .2s}
-    #quickAddBtn i{font-size:23px}
-    #quickAddBtn:hover,#quickAddBtn:active{background:var(--icon-hover-bg);color:var(--icon-hover-color)}
     #dataUsage i{font-size:13px;opacity:.75}
     #dataUsage:active{background:var(--icon-hover-bg)}
     #audioPlayerContainer #recordBtn,#audioPlayerContainer #recordBtn:hover,#audioPlayerContainer #recordBtn:focus,#audioPlayerContainer #recordBtn:focus-visible,#audioPlayerContainer #recordBtn.rec,#audioPlayerContainer #recordBtn.rec:hover{background:var(--live) !important;color:#fff !important;outline:none;box-shadow:none}
@@ -405,7 +402,6 @@
           <h1 id="mainTitle" class="main-title" data-lang-key="pageTitle">Jordan Radios</h1>
         </div>
         <div class="header-actions">
-          <button id="quickAddBtn" type="button" title="Add Station"><i class="ph ph-plus"></i></button>
           <button id="settingsBtn" title="Settings"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" aria-hidden="true"><path d="M40 44h176M40 100h176M40 156h176M40 212h176"/></svg></button>
         </div>
       </div>
@@ -843,7 +839,7 @@
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => usageEl.addEventListener(ev, () => clearTimeout(usageHold)));
     usageEl.addEventListener('contextmenu', e => e.preventDefault());
     usageEl.addEventListener('click', () => { usageEl.blur(); if (usageLong) { usageLong = false; return; } usageEl.hidden = true; });
-    usageEl.hidden = true; settingsBtn.parentNode.insertBefore(usageEl, getEl('quickAddBtn')); showUsage();
+    usageEl.hidden = true; settingsBtn.parentNode.insertBefore(usageEl, settingsBtn); showUsage();
     setInterval(() => {
         const m = audioPlayer.media, now = Date.now(), secs = (now - usedAt) / 1000; usedAt = now;
         if (!m || m.paused || m.currentTime === usedPos) return;
@@ -1274,7 +1270,6 @@
         themeToggleBtn.addEventListener('click', toggleThemeAndClose);
         langToggleBtn.addEventListener('click', toggleLanguageAndClose);
         addStationBtn.addEventListener('click', () => { closeSettingsModal(); openAddModal(); });
-        getEl('quickAddBtn').addEventListener('click', openAddModal);
         addStationForm.addEventListener('submit', saveNewStation);
         const editListModal = document.getElementById('editListModal');
         // Show five rows at first; the rest scroll
@@ -1461,5 +1456,24 @@
       }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
     });
   </script>
+<script>
+  // Align the header image's left edge with the frame of the leftmost station logo
+  (() => {
+    const list = document.getElementById('stationList'), img = document.getElementById('headerImage'), group = img.parentNode;
+    const align = () => {
+      // Leftmost logo, not the first in order: Arabic lays the list out right to left
+      const logos = [...list.querySelectorAll('.station-logo')], logo = logos[0];
+      if (!logo || !img.offsetWidth || !logo.offsetWidth) return;
+      const delta = Math.min(...logos.map(l => l.getBoundingClientRect().left)) - 1 - img.getBoundingClientRect().left;
+      if (Math.abs(delta) > 0.05) group.style.marginLeft = ((parseFloat(group.style.marginLeft) || 0) + delta) + 'px';
+    };
+    const later = () => requestAnimationFrame(align);
+    new ResizeObserver(later).observe(list);
+    new MutationObserver(later).observe(list, { childList: true });
+    [document.body, document.documentElement].forEach(el => new MutationObserver(later).observe(el, { attributes: true, attributeFilter: ['class', 'style'] }));
+    img.addEventListener('load', later);
+    later();
+  })();
+</script>
 </body>
 </html>
