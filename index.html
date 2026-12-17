@@ -372,16 +372,16 @@
     #audioPlayerContainer .plyr__controls::before{content:none !important;display:none}
     /* The LIVE / stream-info badge is now the record button itself: tap it to start recording (shows REC + timer), tap again to stop */
     #audioPlayerContainer .plyr__controls::after{content:none !important;display:none}
-    #recordBtn{display:flex;align-items:center;gap:4px;border:0;padding:5px 10px;margin:0 3px 0 1px;border-radius:99px;order:-2;cursor:pointer;-webkit-tap-highlight-color:transparent;font-size:10px;line-height:1;font-weight:bold;letter-spacing:.2px;white-space:nowrap;flex-shrink:0}
+    #recordBtn{display:flex;align-items:center;gap:4px;border:0;padding:5.5px 10px 4.5px;margin:0 3px 0 1px;border-radius:99px;order:-2;cursor:pointer;-webkit-tap-highlight-color:transparent;font-size:10px;line-height:1;font-weight:bold;letter-spacing:.2px;white-space:nowrap;flex-shrink:0}
     #recordBtn::before{content:var(--stream-info,"LIVE")}
     #recordBtn i{display:none}
     #recordBtn .rec-time{display:none;font-size:10px;font-weight:bold;font-variant-numeric:tabular-nums}
     #recordBtn.rec::before{content:"REC"}
     #recordBtn.rec .rec-time{display:inline}
-    #recordBtn.rec i{display:block;order:-1;font-size:10px;animation:recPulse 1.2s ease-in-out infinite}
+    #recordBtn.rec i{display:block;order:-1;font-size:10px;position:relative;top:.5px;animation:recPulse 1.2s ease-in-out infinite}
     @keyframes recPulse{50%{opacity:.35}}
     /* Data-usage chip: sits in the header next to the settings button, visible only while a station is loaded */
-    #dataUsage{display:flex;align-items:center;gap:5px;flex-shrink:0;margin:0;position:relative;left:-3px;border:1px solid rgba(128,128,128,.45);padding:5px 10px;border-radius:99px;background:transparent;color:var(--icon-color);font-size:11px;line-height:1;font-weight:600;font-family:inherit;font-variant-numeric:tabular-nums;direction:ltr;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;box-shadow:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+    #dataUsage{display:flex;align-items:center;gap:5px;flex-shrink:0;margin:0;position:relative;left:-3px;border:1px solid rgba(128,128,128,.45);padding:5.5px 10px 4.5px;border-radius:99px;background:transparent;color:var(--icon-color);font-size:11px;line-height:1;font-weight:600;font-family:inherit;font-variant-numeric:tabular-nums;direction:ltr;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;box-shadow:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     #dataUsage[hidden]{display:none}
     .header-actions{display:flex;align-items:center;gap:2px;margin-inline-start:auto;flex-shrink:0;position:relative;top:1px}
     #quickAddBtn{width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:none;border-radius:50%;color:var(--icon-color);cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;outline:none;transition:background-color .2s,color .2s}
