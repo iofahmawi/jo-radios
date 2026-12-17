@@ -861,7 +861,8 @@
         const level = hls.levels && hls.levels[data.frag.level], listed = codecFromHls(level && (level.audioCodec || level.codecSet)), codec = listed === 'HLS' && hls.detectedCodec || listed;
         let kbps = level && level.bitrate ? level.bitrate / 1000 : 0, estimated = false;
         if (!kbps) { const st = data.frag.stats, bytes = st && (st.total || st.loaded); if (bytes && data.frag.duration) { kbps = nearestBitrate(bytes * 8 / data.frag.duration / 1000); estimated = true; } }
-        setStreamInfo(infoText(codec, kbps, true));
+        hls.lastData = data;
+        setStreamInfo(codec === 'HLS' && !hls.codecChecked ? '' : infoText(codec, kbps, true));   // empty = LIVE until the codec is known
     };
     // HLS playlist (native playback): read codec/bitrate from the playlist, or measure one segment when it has no usable number
     async function probeHls(txt, ctl, stale) {
@@ -1073,7 +1074,7 @@
                 hls.on(Hls.Events.MANIFEST_PARSED, () => audioPlayer.play().catch(e => console.warn(`Audio error:`, e)));
                 hls.on(Hls.Events.FRAG_BUFFERED, () => retries = 0);
                 // the real codec, as hls.js found it inside the segments (playlists often don't list it)
-                hls.on(Hls.Events.BUFFER_CODECS, (_, d) => { const t = d.audio || d.audiovideo; if (!t) return; const c = codecFromHls(t.container === 'audio/mpeg' ? 'mp3' : t.levelCodec || t.codec); if (c !== 'HLS') hls.detectedCodec = c; });
+                hls.on(Hls.Events.BUFFER_CODECS, (_, d) => { const t = d.audio || d.audiovideo; if (!t) return; const c = codecFromHls(t.container === 'audio/mpeg' ? 'mp3' : t.levelCodec || t.codec); if (c !== 'HLS') hls.detectedCodec = c; hls.codecChecked = true; if (hls.lastData) hlsInfo(hls, hls.lastData, infoToken); });
                 hls.on(Hls.Events.FRAG_LOADED, (_, d) => { usedBytes += d.frag.stats.loaded || 0; showUsage(); hlsInfo(hls, d, infoToken); });
                 hls.on(Hls.Events.ERROR, (_, data) => {
                     if (!data.fatal || hls !== hlsAudio) return;
