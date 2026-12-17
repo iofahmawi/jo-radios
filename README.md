@@ -5,7 +5,7 @@
 [![version](https://img.shields.io/badge/version-2.0.0-green.svg)](https://github.com/iofahmawi/jo-radios)
 [![PWA](https://img.shields.io/badge/PWA-Enabled-brightgreen)](https://iofahmawi.github.io/jo-radios/index.html)
 
-مشغل ويب بسيط، أنيق، وقابل للتخصيص بالكامل للاستماع إلى محطات الراديو الأردنية مباشرة. تم بناؤه باستخدام HTML و CSS و JavaScript فقط، دون الحاجة إلى أي إطارات عمل معقدة.
+مشغل ويب بسيط، أنيق، وقابل للتخصيص بالكامل للاستماع إلى محطات الراديو مباشرة. تم بناؤه باستخدام HTML و CSS و JavaScript فقط، دون الحاجة إلى أي إطارات عمل معقدة.
 
 ### 🔗 تجربة التطبيق
 * [🚀 معاينة حية للتطبيق](https://iofahmawi.github.io/jo-radios/index.html)
