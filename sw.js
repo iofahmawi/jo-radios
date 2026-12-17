@@ -1,7 +1,7 @@
 // sw.js
-const CACHE_NAME = 'radio-complete-v10';
+const CACHE_NAME = 'radio-complete-v11';
 // Station logos live in their own cache so they survive app updates (version bumps)
-const IMG_CACHE = 'radio-images-v1';
+const IMG_CACHE = 'radio-images-v2';
 
 const APP_SHELL_URLS = [
   './',
