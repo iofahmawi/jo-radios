@@ -428,8 +428,8 @@
   <div id="fallbackModal" class="modal-overlay hidden">
     <div class="modal-content">
       <button id="closeFallbackBtn" class="modal-close-btn"><i class="ph ph-x"></i></button>
-      <h3 class="modal-title" data-lang-key="fallbackTitle">Can't play here</h3>
-      <div class="modal-actions"><button type="button" id="directPlayBtn" class="btn-primary" style="flex:1" data-lang-key="directPlayBtn">Play directly</button></div>
+      <h3 class="modal-title" data-lang-key="fallbackTitle">Can't play right now</h3>
+      <div class="modal-actions"><button type="button" id="directPlayBtn" class="btn-primary" style="flex:1" data-lang-key="directPlayBtn">Try again</button></div>
     </div>
   </div>
 
@@ -751,8 +751,8 @@
         appearanceTitle: { en: 'Appearance', ar: 'المظهر' },
         manageListTitle: { en: 'Manage List', ar: 'إدارة القائمة' },
         addStationBtn: { en: 'Add Station', ar: 'إضافة إذاعة' },
-        fallbackTitle: { en: "Can't play here", ar: 'تعذّر التشغيل هنا' },
-        directPlayBtn: { en: 'Play directly', ar: 'تشغيل مباشر' },
+        fallbackTitle: { en: "Can't play right now", ar: 'تعذر التشغيل الآن' },
+        directPlayBtn: { en: 'Try again', ar: 'إعادة المحاولة' },
         editStationsBtn: { en: 'Edit Stations', ar: 'تعديل إذاعة' },
         importBtn: { en: 'Import', ar: 'استيراد' },
         exportBtn: { en: 'Export', ar: 'تصدير' },
@@ -1128,7 +1128,7 @@
     audioBox.addEventListener('playing', e => { const src = e.target.currentSrc; if (isDirectSource(src) || (hlsAudio && src.startsWith('blob:'))) clearTimeout(directTimer); }, true);
     document.getElementById('closeFallbackBtn').addEventListener('click', () => fallbackModal.classList.add('hidden'));
     fallbackModal.addEventListener('click', e => e.target === fallbackModal && fallbackModal.classList.add('hidden'));
-    document.getElementById('directPlayBtn').addEventListener('click', () => { fallbackModal.classList.add('hidden'); audioPlayer.pause(); window.open(directUrl, '_blank', 'popup,width=380,height=220,noopener'); });
+    document.getElementById('directPlayBtn').addEventListener('click', () => { fallbackModal.classList.add('hidden'); if (!lastAudioStation) return; clearTimeout(directTimer); directFailed = false; if (directUrl) directTimer = setTimeout(showFallback, 12000); playAudioStream(lastAudioStation); });
 
     const playStation = (li, station) => {
         const wasActive = li.classList.contains('active');
