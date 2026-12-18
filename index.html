@@ -1071,7 +1071,7 @@
             audioPlayer.stop();
             let retries = 0, mediaErrs = 0;
             const connect = async () => {
-                const hls = hlsAudio = new Hls();
+                const hls = hlsAudio = new Hls({ startFragPrefetch: true });
                 hls.on(Hls.Events.MANIFEST_PARSED, () => audioPlayer.play().catch(e => console.warn(`Audio error:`, e)));
                 hls.on(Hls.Events.FRAG_BUFFERED, () => retries = 0);
                 // the real codec, as hls.js found it inside the segments (playlists often don't list it)
