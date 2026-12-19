@@ -299,8 +299,8 @@
     button,input,select{font-family:inherit}
     .container{max-width:420px;height:min(760px,100dvh);border-radius:20px;box-shadow:0 8px 30px rgba(17,20,24,.07)}
     @media (max-width:480px){.container{height:100dvh;border-radius:0}}
-    .header-area{flex-shrink:0;height:auto;min-height:68px;padding:env(safe-area-inset-top) 1.1rem 0;border-bottom:1px solid var(--divider-color);box-shadow:0 1px 3px rgba(17,20,24,.05);position:relative;z-index:1}
-    body.dark-mode .header-area{box-shadow:0 1px 3px rgba(0,0,0,.35)}
+    .header-area{flex-shrink:0;height:auto;min-height:68px;padding:env(safe-area-inset-top) 1.1rem 0;border-bottom:1px solid var(--divider-color);box-shadow:0 1.5px 4px rgba(17,20,24,.07);position:relative;z-index:1}
+    body.dark-mode .header-area{box-shadow:0 1.5px 4px rgba(0,0,0,.385)}
     .main-title{color:var(--title-color);font-size:var(--main-title-font-size,1.3rem)}
     #settingsBtn{width:44px;height:44px;color:var(--icon-color)}
     #settingsBtn:hover{background:var(--icon-hover-bg)}
@@ -313,8 +313,8 @@
     .station-name-text{line-height:1.35}
     .station-list li.active::after{content:'';position:absolute;top:8px;right:9px;width:13px;height:12px;background:linear-gradient(var(--live) 0 0) 0 100%/3px 50%,linear-gradient(var(--live) 0 0) 50% 100%/3px 100%,linear-gradient(var(--live) 0 0) 100% 100%/3px 70%;background-repeat:no-repeat;animation:eq .8s ease-in-out infinite alternate}
     @keyframes eq{to{background-size:3px 100%,3px 40%,3px 55%}}
-    #audioPlayerContainer{flex-shrink:0;min-height:78px;padding:0 1rem env(safe-area-inset-bottom);border-top:1px solid var(--divider-color);box-shadow:0 -1px 3px rgba(17,20,24,.05);position:relative;z-index:1}
-    body.dark-mode #audioPlayerContainer{box-shadow:0 -1px 3px rgba(0,0,0,.35)}
+    #audioPlayerContainer{flex-shrink:0;min-height:78px;padding:0 1rem env(safe-area-inset-bottom);border-top:1px solid var(--divider-color);box-shadow:0 -1.5px 4px rgba(17,20,24,.07);position:relative;z-index:1}
+    body.dark-mode #audioPlayerContainer{box-shadow:0 -1.5px 4px rgba(0,0,0,.385)}
     #audioPlayerContainer .plyr{--plyr-audio-controls-background:transparent;--plyr-audio-control-color:var(--icon-color);--plyr-audio-control-color-hover:var(--icon-hover-color);--plyr-color-main:#2563EB;--plyr-audio-control-background-hover:var(--icon-hover-bg)}
     #audioPlayerContainer .plyr__controls{background:transparent;direction:ltr;padding-block:0}
     #audioPlayerContainer .plyr__controls button[data-plyr="play"]{width:50px;height:50px;border-radius:50%;background:var(--button-primary-bg);color:#fff;display:grid;place-items:center}
@@ -392,6 +392,7 @@
     #dataUsage i{font-size:13px;opacity:.75}
     #dataUsage:active{background:var(--icon-hover-bg)}
     #dataUsage{transform:translateX(2px)}
+    #video-popup #dataUsage{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);margin:0;z-index:1;color:#fff;border-color:rgba(255,255,255,.45);background:rgba(0,0,0,.35)}
     #audioPlayerContainer #recordBtn,#audioPlayerContainer #recordBtn:hover,#audioPlayerContainer #recordBtn:focus,#audioPlayerContainer #recordBtn:focus-visible,#audioPlayerContainer #recordBtn.rec,#audioPlayerContainer #recordBtn.rec:hover{background:var(--live) !important;color:#fff !important;outline:none;box-shadow:none}
   </style>
 </head>
@@ -708,7 +709,7 @@
     
     const videoPopup = getEl('video-popup'), videoPopupContent = getEl('video-popup-content'), videoPlayerContainer = getEl('video-player-container');
     const audioPlayer = new Plyr(audioPlayerEl, {});
-    let videoPlayer = null, hlsAudio = null, hlsVideo = null;
+    let videoPlayer = null, hlsAudio = null, hlsVideo = null, videoMedia = null, videoLastBytes = 0;
     let currentEditingIndex = null, importedStations = [];
     let currentLang = 'en';
     
@@ -783,7 +784,7 @@
         deleteConfirmText: { en: 'Are you sure you want to delete "{stationName}"?', ar: 'هل أنت متأكد من حذف "{stationName}"؟' }
     };
     
-    function stopVideoPlayer() { if (hlsVideo) { hlsVideo.destroy(); hlsVideo = null; } if (videoPlayer) { videoPlayer.destroy(); videoPlayer = null; } videoPlayerContainer.innerHTML = ''; videoPopup.classList.remove('active'); }
+    function stopVideoPlayer() { if (hlsVideo) { hlsVideo.destroy(); hlsVideo = null; } if (videoPlayer) { videoPlayer.destroy(); videoPlayer = null; } videoPlayerContainer.innerHTML = ''; videoPopup.classList.remove('active'); if (typeof usageEl !== 'undefined' && usageEl.parentNode === videoPopup) { usageEl.hidden = true; settingsBtn.parentNode.insertBefore(usageEl, settingsBtn); } }
     function playVideoStream(station) {
         stopAudioPlayer();
         const mediaElement = document.createElement('video');
@@ -792,10 +793,12 @@
         videoPlayerContainer.innerHTML = '';
         videoPlayerContainer.appendChild(mediaElement);
         videoPopup.classList.add('active');
+        videoMedia = mediaElement; videoLastBytes = 0; usageEl.hidden = false; videoPopup.appendChild(usageEl);   // the header is covered by the popup, so the usage chip moves into it
         if (station.url.includes('.m3u8') && Hls.isSupported()) {
             hlsVideo = new Hls({ abrEwmaDefaultEstimate: 500000, startLevel: -1 });
             hlsVideo.loadSource(station.url);
             hlsVideo.attachMedia(mediaElement);
+            hlsVideo.on(Hls.Events.FRAG_LOADED, (_, d) => { usedBytes += d.frag.stats.loaded || 0; showUsage(); });
             hlsVideo.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
                 const plyrOptions = { i18n: { qualityLabel: { ...data.levels.reduce((labels, level) => { const bitrate = level.bitrate; labels[bitrate] = `${(bitrate / 1000000).toFixed(1)} Mbps`; return labels; }, {}) } } };
                 if (data.levels.length > 1) {
@@ -844,6 +847,14 @@
     usageEl.addEventListener('contextmenu', e => e.preventDefault());
     usageEl.addEventListener('click', () => { usageEl.blur(); if (usageLong) { usageLong = false; return; } usageEl.hidden = true; });
     usageEl.hidden = true; settingsBtn.parentNode.insertBefore(usageEl, settingsBtn); showUsage();
+    // Video that is not HLS: use the browser's decoded byte count when it has one (Chrome), else assume ~1.5 Mbps while playing
+    setInterval(() => {
+        const v = videoMedia;
+        if (!v || hlsVideo || !videoPopup.classList.contains('active') || v.paused || v.ended) return;
+        const decoded = (v.webkitVideoDecodedByteCount || 0) + (v.webkitAudioDecodedByteCount || 0);
+        if (decoded) { usedBytes += Math.max(0, decoded - videoLastBytes); videoLastBytes = decoded; } else usedBytes += 1500 * 125;
+        showUsage();
+    }, 1000);
     setInterval(() => {
         const m = audioPlayer.media, now = Date.now(), secs = (now - usedAt) / 1000; usedAt = now;
         if (!m || m.paused || m.currentTime === usedPos) return;
